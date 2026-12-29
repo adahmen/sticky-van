@@ -1,0 +1,18 @@
+# ESP-IDF Build und Komponenten
+build/
+managed_components/
+
+# Lokale Konfiguration (eingecheckt wird sdkconfig.defaults)
+sdkconfig
+sdkconfig.old
+
+# macOS
+.DS_Store
+
+# Sicherung der Werksfirmware
+backup/
+
+# Scan-Protokolle mit MAC-Adressen
+logs/
+__pycache__/
+web/_site/

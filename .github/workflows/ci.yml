@@ -1,0 +1,63 @@
+name: Prüfen
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Tests am Computer
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Persönliche Daten suchen
+        run: python3 tools/pruefe_daten.py
+      - name: Prüfsummen von ESP Web Tools
+        run: make -C web check
+      - name: mbedTLS aus ESP-IDF v5.4 holen
+        run: |
+          git clone --depth 1 --branch v5.4 https://github.com/espressif/esp-idf "$RUNNER_TEMP/esp-idf"
+          git -C "$RUNNER_TEMP/esp-idf" submodule update --init --depth 1 components/mbedtls/mbedtls
+      - name: Unit-Tests und Seitenbilder
+        run: |
+          make -C test IDF_PATH="$RUNNER_TEMP/esp-idf"
+          make -C test render IDF_PATH="$RUNNER_TEMP/esp-idf"
+      - name: JavaScript-Tests
+        run: |
+          node test/tank_page_test.mjs
+          node test/clock_page_test.mjs
+
+  firmware:
+    name: Firmware mit ESP-IDF v5.4
+    runs-on: ubuntu-24.04
+    container: espressif/idf@sha256:f1e9f69dc052b9afc7801ca884e0ef40c17e014bb05ce73d9c09d29290bd17fb # v5.4
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # die Version kommt aus den Tags
+          persist-credentials: false
+      - name: Bauen, ohne Warnungen
+        shell: bash
+        run: |
+          set -o pipefail
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          . "$IDF_PATH/export.sh"
+          idf.py build 2>&1 | tee build.log
+          if grep -E -i "warning:|CMake Warning" build.log; then
+            echo "Der Build hat Warnungen." >&2
+            exit 1
+          fi
+      - name: Installationsseite zusammenstellen
+        run: python3 web/manifest.py build web/_site
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: installationsseite
+          path: web/_site
+          retention-days: 7

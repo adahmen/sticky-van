@@ -1,0 +1,36 @@
+name: "Rückmeldung: ungetestetes Gerät funktioniert"
+description: Du nutzt ein Gerät, das im README noch nicht als getestet steht
+title: "Funktioniert: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Danke! **Bitte vor dem Absenden entfernen:** MAC-Adressen, den Schlüssel des
+        SmartShunt, Passwörter und WLAN-Namen, auch aus Protokollen und Fotos.
+  - type: input
+    id: geraet
+    attributes:
+      label: Gerät und Modell
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version von sticky-van
+      placeholder: v0.8.0
+    validations:
+      required: true
+  - type: textarea
+    id: geprueft
+    attributes:
+      label: Was hast du verglichen?
+      description: Zum Beispiel Werte am Sticky und in der App des Herstellers.
+    validations:
+      required: true
+  - type: checkboxes
+    id: daten
+    attributes:
+      label: Persönliche Daten
+      options:
+        - label: Ich habe MAC-Adressen, Schlüssel und Passwörter entfernt.
+          required: true

@@ -1,0 +1,25 @@
+// UUIDs der GATT-Geräte, Bytes mit dem niedrigsten zuerst (wie über Funk).
+#pragma once
+
+#include <cstdint>
+
+namespace conn {
+
+struct Uuid128 {
+    uint8_t bytes[16];
+};
+
+// SuperSense: a0eeb190-6b2a-45fb-966e-d8e49323691f
+constexpr Uuid128 kSuperSenseService{{0x1f, 0x69, 0x23, 0x93, 0xe4, 0xd8, 0x6e, 0x96,
+                                      0xfb, 0x45, 0x2a, 0x6b, 0x90, 0xb1, 0xee, 0xa0}};
+// 8215dd0f-cc20-4d2a-8b64-73907ec4bd16: nur lesen und abonnieren, NIE schreiben.
+constexpr Uuid128 kSuperSenseLevel{{0x16, 0xbd, 0xc4, 0x7e, 0x90, 0x73, 0x64, 0x8b,
+                                    0x2a, 0x4d, 0x20, 0xcc, 0x0f, 0xdd, 0x15, 0x82}};
+// 8d81b2f7-e56f-44bf-94ee-94083f5ea6d7
+constexpr Uuid128 kSuperSenseCommand{{0xd7, 0xa6, 0x5e, 0x3f, 0x08, 0x94, 0xee, 0x94,
+                                      0xbf, 0x44, 0x6f, 0xe5, 0xf7, 0xb2, 0x81, 0x8d}};
+
+// Supervolt SX100 (JBD), 16-Bit-UUIDs.
+constexpr uint16_t kJbdService = 0xff00, kJbdNotify = 0xff01, kJbdWrite = 0xff02;
+
+}  // namespace conn

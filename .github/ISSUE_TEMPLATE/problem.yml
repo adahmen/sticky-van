@@ -1,0 +1,49 @@
+name: Problem mit einem unterstützten Gerät
+description: Verbindungsproblem oder falscher Wert bei einem Gerät aus der Liste
+title: "Problem: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Bitte vor dem Absenden entfernen:** MAC-Adressen, den Schlüssel des SmartShunt,
+        Passwörter und WLAN-Namen, auch aus Protokollen und Fotos. Tickets sind öffentlich.
+  - type: dropdown
+    id: geraet
+    attributes:
+      label: Gerät
+      options:
+        - Eingebauter Temperatursensor
+        - Mopeka Pro
+        - Mopeka Standard
+        - Ruuvi
+        - Victron SmartShunt
+        - SuperSense
+        - Supervolt SX100
+        - Der Sticky selbst (Installation, Akku, Anzeige)
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version von sticky-van
+      placeholder: v0.8.0
+    validations:
+      required: true
+  - type: textarea
+    id: was
+    attributes:
+      label: Was passiert, und was hattest du erwartet?
+    validations:
+      required: true
+  - type: textarea
+    id: protokoll
+    attributes:
+      label: Protokoll (falls vorhanden)
+      render: text
+  - type: checkboxes
+    id: daten
+    attributes:
+      label: Persönliche Daten
+      options:
+        - label: Ich habe MAC-Adressen, Schlüssel und Passwörter entfernt.
+          required: true

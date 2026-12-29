@@ -1,0 +1,31 @@
+CONFIG_IDF_TARGET="esp32s3"
+CONFIG_ESPTOOLPY_FLASHSIZE_32MB=y
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+CONFIG_SPIRAM=y
+CONFIG_SPIRAM_MODE_OCT=y
+CONFIG_SPIRAM_SPEED_80M=y
+# Kürzeres Aufwachen aus dem Tiefschlaf (spart Akku).
+CONFIG_SPIRAM_MEMTEST=n
+CONFIG_BOOTLOADER_SKIP_VALIDATE_IN_DEEP_SLEEP=y
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=8192
+# Watchdog für die Hauptschleife: Neustart nach 60 s Stillstand.
+CONFIG_ESP_TASK_WDT_TIMEOUT_S=60
+CONFIG_ESP_TASK_WDT_PANIC=y
+CONFIG_FREERTOS_HZ=1000
+CONFIG_GPIO_CTRL_FUNC_IN_IRAM=y
+CONFIG_ESP_CONSOLE_SECONDARY_NONE=y
+CONFIG_IDF_EXPERIMENTAL_FEATURES=y
+CONFIG_COMPILER_OPTIMIZATION_PERF=y
+
+# BLE: der Code scannt nur. Die Rollen bleiben auf Standard, da NimBLE in
+# ESP-IDF 5.4.0 ohne Verbindungsrollen nicht übersetzt.
+CONFIG_BT_ENABLED=y
+CONFIG_BT_NIMBLE_ENABLED=y
+CONFIG_BT_NIMBLE_HOST_TASK_STACK_SIZE=6144
+# Puffer für Werbepakete (Standard 8): on_advert wartet bis gut 100 ms auf die
+# Sperre der Hauptschleife, so lange müssen die Pakete liegen bleiben.
+CONFIG_BT_NIMBLE_TRANSPORT_EVT_DISCARD_COUNT=32
+
+# Kopfzeilen der Handys sind länger als der Standard von 512 Bytes.
+CONFIG_HTTPD_MAX_REQ_HDR_LEN=1024

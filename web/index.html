@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>sticky-van installieren</title>
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="vendor/esp-web-tools/install-button.js"></script>
+</head>
+<body>
+<main>
+  <header>
+    <img src="logo.svg" alt="" width="120" height="63">
+    <h1>sticky-van installieren</h1>
+    <p>Firmware für den Seeed Studio reTerminal Sticky, die Temperaturen, Frischwasser, Gas und Batterien im Wohnmobil anzeigt.</p>
+  </header>
+
+  <p class="warnung"><strong>sticky-van ersetzt die Firmware, mit der der Sticky geliefert wird.</strong>
+    Persönliche Einstellungen der Originalfirmware gehen verloren. Das Original kannst du im
+    <a href="https://www.seeedstudio.com/sticky/playground/firmware/">Sticky Playground von Seeed</a>
+    wieder aufspielen.</p>
+
+  <h2>Das brauchst du</h2>
+  <ul>
+    <li>einen Computer mit Chrome oder Edge (auf iPhone und iPad geht es nicht)</li>
+    <li>ein USB-C-Kabel, das auch Daten überträgt</li>
+    <li>den Sticky, eingeschaltet und wach: <strong>drücke vorher die Taste AI</strong> (oben rechts). Schläft er, antwortet er nicht.</li>
+  </ul>
+
+  <h2>Erste Installation oder Update?</h2>
+  <p>Beim Installieren fragt der Browser auf Englisch <em>„Erase device“</em>, also ob der Sticky gelöscht werden soll. Das Häkchen ist zunächst leer.</p>
+  <table>
+    <tr><th>Erste Installation</th><td><strong>Häkchen setzen</strong> (löschen).</td></tr>
+    <tr><th>Update</th><td><strong>Häkchen leer lassen</strong> (nicht löschen), sonst sind Sensoren, Einstellungen und Verlauf weg.</td></tr>
+  </table>
+
+  <h2>Installieren</h2>
+  <ol>
+    <li>Sticky mit dem Computer verbinden und AI drücken.</li>
+    <li>Unten auf „Installieren“ klicken und den Sticky aus der Liste wählen (meist „USB Single Serial“).</li>
+    <li>„Install sticky-van“ wählen.</li>
+    <li>Bei „Erase device“ wie oben entscheiden, dann „Next“ und „Install“.</li>
+    <li>Warten, bis „Installation complete!“ erscheint und der Sticky die Übersicht zeigt.</li>
+  </ol>
+
+  <div class="knopf">
+    <esp-web-install-button manifest="manifest.json">
+      <button slot="activate" type="button">Installieren</button>
+      <p slot="unsupported" class="warnung">Mit diesem Browser geht die Installation nicht. Öffne die Seite am Computer in Chrome oder Edge.</p>
+      <p slot="not-allowed" class="warnung">Die Installation geht nur, wenn die Seite über https oder http://localhost geöffnet ist.</p>
+    </esp-web-install-button>
+    <p id="laedt" class="warnung">Der Installationsknopf konnte nicht geladen werden. Lade die Seite neu oder nimm Chrome oder Edge am Computer.</p>
+    <noscript><p class="warnung">Für die Installation muss JavaScript eingeschaltet sein.</p></noscript>
+    <p class="version" id="version"></p>
+  </div>
+
+  <h2>Wie es danach weitergeht</h2>
+  <ol>
+    <li><strong>Uhr stellen:</strong> auf der Übersicht „Einstellungen“, dann „Uhr“ und „Mit dem Handy stellen“. QR-Code scannen, die Seite stellt die Uhr von selbst. Stelle die Uhr einmal, auch wenn schon eine Uhrzeit angezeigt wird. Sie kann noch von der Originalfirmware stammen. Ohne Uhrzeit gibt es keinen Verlauf.</li>
+    <li><strong>Sensoren zuordnen:</strong> in den „Einstellungen“ den Messwert antippen und suchen.</li>
+    <li><strong>Wassertank abgleichen,</strong> falls du einen SuperSense nutzt.</li>
+  </ol>
+
+  <h2>Wenn etwas nicht klappt</h2>
+  <ul>
+    <li>Der Sticky fehlt in der Liste: anderes USB-Kabel nehmen, AI drücken. Unter Windows kann ein Treiber fehlen; schließt du das Auswahlfenster ohne Wahl, zeigt die Seite Links dazu.</li>
+    <li>Die Installation bricht ab: Kabel direkt am Computer einstecken, AI drücken, noch einmal versuchen.</li>
+    <li>Andere Programme, die den Anschluss benutzen (etwa ein serieller Monitor), vorher schließen.</li>
+  </ul>
+
+  <footer>
+    <p>Diese Seite setzt keine Cookies, zählt nichts und lädt nichts von fremden Servern.</p>
+    <p><a href="LICENSE.txt">MIT-Lizenz</a> · <a href="NOTICE.md">Übernommene Bausteine</a>. Privates Projekt ohne Verbindung zu Seeed Studio. Nutzung auf eigene Gefahr.</p>
+  </footer>
+</main>
+<script src="page.js"></script>
+</body>
+</html>
