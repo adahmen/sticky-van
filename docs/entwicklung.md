@@ -3,7 +3,8 @@
 **Inhalt:** [Hardware](#hardware) · [Bauen](#bauen) · [Sichern der Originalfirmware](#sichern-der-originalfirmware) ·
 [Flashen](#flashen) · [Installationsseite](#installationsseite) · [Aufbau des Codes](#aufbau-des-codes) · [Testmodus](#testmodus) ·
 [Konsolenbefehle](#konsolenbefehle) · [Schlafprotokoll](#schlafprotokoll) ·
-[Sensorprotokolle](#sensorprotokolle) · [Verbrauchsmessungen](#verbrauchsmessungen)
+[Sensorprotokolle](#sensorprotokolle) ·
+[Neuer Sensor](#einen-neuen-sensor-ergänzen) · [Verbrauchsmessungen](#verbrauchsmessungen)
 
 ## Hardware
 
@@ -251,6 +252,21 @@ Vergleich mit der Mopeka-App (Pro): 11 kg 145 mm = 33 %, 5 kg 261 mm = 92 %.
 Sticky bis zu 30 s; dann genügt eines, wenn das erste Schlüsselbyte stimmt und die Werte
 plausibel sind. In diesem Fall rutscht etwa jeder zehnte Tippfehler mit richtigem Anfang
 durch.
+
+## Einen neuen Sensor ergänzen
+
+Welche Sensoren dazukommen, steht in [CONTRIBUTING.md](../CONTRIBUTING.md#neue-sensoren).
+
+- Eigener Decoder in `core/decoder/`, ohne Hardware, mit Tests in `test/`. Die neue Datei
+  kommt in `core/CMakeLists.txt`; die Tests auf dem Computer finden sie selbst.
+- Mitgehörte Sensoren ruft `Model::receive` in `core/model/model.cpp` auf. Bei Sensoren mit
+  Verbindung liegt der Ablauf zusätzlich in `core/link/`.
+- Aus fremden Quellen nur Fakten übernehmen, **keinen GPL-Code**. Jede Quelle samt Lizenz in
+  [NOTICE.md](../NOTICE.md) eintragen.
+- In Tests nur erfundene MAC-Adressen (erstes Byte `00` oder `02`);
+  `python3 tools/pruefe_daten.py` prüft das.
+- Den Sensor im [README](../README.md#unterstützte-geräte-und-sensoren) und im
+  [Teststand](teststand.md) als "Noch nicht getestet" eintragen.
 
 ## Verbrauchsmessungen
 

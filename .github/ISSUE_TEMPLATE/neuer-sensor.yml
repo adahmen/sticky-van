@@ -1,0 +1,68 @@
+name: Neuer Sensor
+description: Wunsch für einen Sensor für Wasser, Temperatur, Gas oder Strom
+title: "Neuer Sensor: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Tickets sind öffentlich.** Bitte keine MAC-Adressen, Schlüssel, Passwörter, WLAN-Namen
+        oder Seriennummern posten, auch nicht in Fotos und Protokollen.
+
+        Weitere Sensoren nehme ich auf, wenn alle drei Punkte erfüllt sind: Sie passen zu Wasser,
+        Temperatur, Gas oder Strom (Batterien), das Bluetooth-Protokoll ist bekannt und öffentlich
+        dokumentiert oder es gibt offenen Code dazu, und jemand testet den Sensor am echten Gerät
+        mit dem Sticky. Es ist ein Hobbyprojekt: kein Anspruch auf Umsetzung und kein Termin.
+  - type: dropdown
+    id: kategorie
+    attributes:
+      label: Kategorie
+      options:
+        - Wasser
+        - Temperatur
+        - Gas
+        - Strom (Batterien)
+    validations:
+      required: true
+  - type: input
+    id: modell
+    attributes:
+      label: Hersteller und genaues Modell
+      description: Gern mit Link zum Produkt.
+    validations:
+      required: true
+  - type: input
+    id: bluetooth
+    attributes:
+      label: Bluetooth-Name
+      description: >-
+        Er steht in der Hersteller-App oder in einer App wie nRF Connect. Ziffern, die eine
+        Seriennummer sein könnten, durch x ersetzen, Buchstaben am Anfang und die Länge
+        beibehalten, z. B. "AB123456" -> "ABxxxxxx".
+    validations:
+      required: true
+  - type: input
+    id: app
+    attributes:
+      label: App des Herstellers
+  - type: input
+    id: protokoll
+    attributes:
+      label: Link zum Protokoll oder zu einem Projekt, das den Sensor schon ausliest
+      description: Ohne bekanntes Protokoll kann ich den Sensor nicht einbauen.
+  - type: dropdown
+    id: testen
+    attributes:
+      label: Testen
+      options:
+        - Ich habe einen Sticky und teste
+        - Ich würde mir einen Sticky zulegen und testen
+        - Ich kann nicht testen
+    validations:
+      required: true
+  - type: checkboxes
+    id: daten
+    attributes:
+      label: Persönliche Daten
+      options:
+        - label: Ich habe MAC-Adressen, Schlüssel, Passwörter, WLAN-Namen und Seriennummern entfernt.
+          required: true

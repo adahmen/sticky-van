@@ -42,6 +42,8 @@ sticky-van ist eine Firmware für den Seeed Studio reTerminal Sticky. Das Gerät
 
 Was genau geprüft ist, steht im [Teststand](docs/teststand.md).
 
+**Dein Sensor fehlt?** Unter [Mitmachen](#mitmachen) steht, wann ein neuer dazukommt.
+
 Du hast eines der ungetesteten Geräte? Dann freue ich mich über eine [Rückmeldung](#mitmachen), auch wenn alles klappt.
 
 **Gut zu wissen**
@@ -163,14 +165,27 @@ Mehr dazu in [docs/entwicklung.md](docs/entwicklung.md): Aufbau des Codes, Flash
 
 ## Mitmachen
 
-sticky-van ist genau auf unser eigenes Wohnmobil zugeschnitten. Deshalb gilt:
+sticky-van ist für unser eigenes Wohnmobil entstanden. Neue Sensoren kommen in engen Grenzen
+dazu. Deshalb gilt:
 
 | Anliegen | Weg |
 | --- | --- |
 | Verbindungsproblem oder falscher Wert bei einem Gerät **aus der Liste** | Gern ein [Ticket](../../issues) oder ein Pull Request |
 | Konkrete Fehlerbehebung oder kleine Anpassung | Gern ein Pull Request |
 | Rückmeldung, dass ein ungetestetes Gerät funktioniert | Gern ein [Ticket](../../issues) |
-| **Andere Geräte** oder ein anderer Aufbau | Bitte einen eigenen Fork anlegen |
+| **Neuer Sensor** für Wasser, Temperatur, Gas oder Strom | [Ticket "Neuer Sensor"](../../issues/new?template=neuer-sensor.yml) |
+| **Andere Sensortypen** (z. B. Level-Systeme, Solar) oder ein anderer Aufbau | Bitte einen eigenen Fork anlegen |
+
+Weitere Sensoren nehme ich auf, wenn alle drei Punkte erfüllt sind:
+
+1. Sie passen in eine der vier Kategorien: Wasser, Temperatur, Gas, Strom (Batterien).
+2. Das Bluetooth-Protokoll ist bekannt und öffentlich dokumentiert, oder es gibt offenen Code
+   dazu.
+3. Jemand testet den Sensor am echten Gerät mit dem Sticky.
+
+Andere Typen, etwa Level-Systeme oder Solar, nehme ich vorerst nicht auf, weil der Bildschirm
+dafür keinen Platz hat. Dafür bitte einen eigenen Fork anlegen. Es ist ein Hobbyprojekt: kein
+Anspruch auf Umsetzung und kein Termin.
 
 Vor dem Absenden bitte MAC-Adressen, den Schlüssel des SmartShunt und WLAN-Daten aus Protokollen entfernen. Mehr in [CONTRIBUTING.md](CONTRIBUTING.md).
 
