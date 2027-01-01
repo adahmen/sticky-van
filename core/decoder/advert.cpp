@@ -19,6 +19,7 @@ Advert parse_advert(const uint8_t *data, size_t length)
                 const int uuid = value[k] | (value[k + 1] << 8);
                 if (uuid == 0xFEE5) advert.mopeka_uuid = true;
                 if (uuid == 0xADA0) advert.mopeka_std_uuid = true;
+                if (uuid == 0xFFF0) advert.thermo_uuid = true;
             }
         } else if (type == 0x06 || type == 0x07) {  // 128-Bit-UUIDs, niedrigstes Byte zuerst
             for (size_t k = 0; k + 16 <= size; k += 16) {

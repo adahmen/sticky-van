@@ -16,7 +16,9 @@ enum Slot { kSlot1 = 0, kSlot2 = 1, kSlotCount = 2, kNoSlot = -1 };
 
 constexpr int gas_field(int slot) { return slot == kSlot1 ? kGas1 : kGas2; }
 
-enum class InnenSource : uint8_t { None = 0, Sticky = 1, Ruuvi = 2 };
+enum class InnenSource : uint8_t { None = 0, Sticky = 1, Funk = 2 };
+// Bauart eines Funkthermometers; bestimmt den Namen.
+enum class ThermoType : uint8_t { Ruuvi = 0, SensorBlue = 1 };
 
 constexpr int kIntervalMin = 5, kIntervalMax = 120, kIntervalStep = 5, kIntervalDefault = 30;
 
@@ -29,9 +31,11 @@ struct Settings {
     Mac mac[kSlotCount] = {};
     uint8_t size[kSlotCount] = {11, 5};  // kg; bleibt beim Löschen erhalten
     InnenSource innen = InnenSource::None;
-    Mac innen_mac{};  // bei InnenSource::Ruuvi
+    Mac innen_mac{};  // bei InnenSource::Funk
+    ThermoType innen_type = ThermoType::Ruuvi;
     bool aussen_used = false;
     Mac aussen_mac{};
+    ThermoType aussen_type = ThermoType::Ruuvi;
     bool shunt_used = false;  // SmartShunt; der Schlüssel liegt nicht hier
     Mac shunt_mac{};
     uint8_t interval_min = kIntervalDefault;
@@ -55,16 +59,17 @@ struct Settings {
     void assign(int slot, const Mac &address, int size_kg);
     // Löscht die Zuordnung dieses Platzes; der andere bleibt.
     void remove(int slot);
-    // Sticky oder keine Zuordnung; Funksensoren über assign_ruuvi().
+    // Sticky oder keine Zuordnung; Funksensoren über assign_thermo().
     void set_innen(InnenSource source);
-    // field: kInnen oder kAussen. Ein Ruuvi gehört nur zu einem Platz; beim
+    // field: kInnen oder kAussen. Ein Thermometer gehört nur zu einem Platz; beim
     // Umhängen beginnt der Verlauf beider Felder neu.
-    void assign_ruuvi(int field, const Mac &address);
-    void remove_ruuvi(int field);
-    bool uses_ruuvi(int field) const;
-    const Mac &ruuvi_mac(int field) const { return field == kInnen ? innen_mac : aussen_mac; }
-    // Feld, dem dieser Ruuvi gehört, sonst -1.
-    int ruuvi_field(const Mac &address) const;
+    void assign_thermo(int field, const Mac &address, ThermoType type = ThermoType::Ruuvi);
+    void remove_thermo(int field);
+    bool uses_thermo(int field) const;
+    const Mac &thermo_mac(int field) const { return field == kInnen ? innen_mac : aussen_mac; }
+    ThermoType thermo_type(int field) const { return field == kInnen ? innen_type : aussen_type; }
+    // Feld, dem dieses Thermometer gehört, sonst -1.
+    int thermo_field(const Mac &address) const;
     void assign_shunt(const Mac &address);
     void remove_shunt();
     // Ein anderer Sensor als beim letzten Abgleich: wieder der Vorgabeabgleich.
@@ -89,11 +94,13 @@ struct Settings {
 
 std::string gas_name(int slot);  // "Gas 1"
 
-constexpr size_t kSettingsBytes = 119;
+constexpr size_t kSettingsBytes = 121;
+constexpr size_t kSettingsV4Bytes = 119;  // v0.6.0 bis v0.8.0
 constexpr size_t kSettingsV3Bytes = 46;  // v0.5.0
 constexpr size_t kSettingsV2Bytes = 32;  // v0.4.0
 constexpr size_t kSettingsV1Bytes = 1 + 2 * 7;
 void settings_save(const Settings &settings, uint8_t (&out)[kSettingsBytes]);
-// Liest auch die Einstellungen aus v0.5.0, v0.4.0 und die Zuordnung aus v0.3.1
-// (11 kg -> Gas 1, 5 kg -> Gas 2).
+// Liest auch die Einstellungen aus v0.6.0 bis v0.8.0, v0.5.0, v0.4.0 und die
+// Zuordnung aus v0.3.1 (11 kg -> Gas 1, 5 kg -> Gas 2). Thermometer von damals
+// sind Ruuvi.
 bool settings_load(const uint8_t *data, size_t length, Settings &out);

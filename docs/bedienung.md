@@ -80,8 +80,8 @@ Jede Suche dauert 30 Sekunden. "Erneut suchen" beginnt sie neu.
 
 | Messwert | So geht es |
 | --- | --- |
-| Innen | "Sticky" für den eingebauten Sensor oder einen Ruuvi antippen |
-| Außen | Den Ruuvi antippen |
+| Innen | "Sticky" für den eingebauten Sensor, einen Ruuvi oder einen SensorBlue antippen |
+| Außen | Den Ruuvi oder SensorBlue antippen |
 | Gas 1, Gas 2 | Den Knopf am Mopeka drücken, Sensor antippen, Größe 5 oder 11 kg wählen, "Zuordnen" |
 | Wasser | "SuperSense suchen", Gerät antippen, verbinden (bis zu 75 Sekunden) |
 | Batterien | SmartShunt, Supervolt 1 oder Supervolt 2 antippen und suchen |
@@ -90,7 +90,12 @@ Jede Suche dauert 30 Sekunden. "Erneut suchen" beginnt sie neu.
 
 - Von Mopeka gehen die Pro-Familie und die Standard-Familie (Standard, XL, eTrailer).
 - Von Ruuvi wird nur das Datenformat 5 angezeigt.
-- Ein Ruuvi gehört nur zu einem Platz. Hängst du ihn um, beginnt der Verlauf beider
+- Thermometer von ORIA und baugleiche (Brifit, ThermoPlus, SensorBlue; App "Sensor
+  Blue") heißen in der Liste "SensorBlue" mit den letzten vier Zeichen ihrer Adresse,
+  weil sich die Marke nicht aus dem Funk erkennen lässt. Ruuvi und SensorBlue stehen in
+  derselben Liste, und Innen und Außen dürfen verschiedene haben. Der Knopf am Sensor wird
+  nicht ausgewertet.
+- Ein Thermometer gehört nur zu einem Platz. Hängst du es um, beginnt der Verlauf beider
   Felder neu.
 - **Zuordnung löschen:** Die Rückfrage "Löschen?" ändert erst mit "Löschen" etwas.
 
@@ -103,8 +108,8 @@ Standard-Sensoren senden rohe Echos, die Füllhöhe rechnet der Sticky selbst. K
 brauchbares Echo, bleibt der letzte Wert stehen, bis er zu alt ist.
 
 **Innen:** Mit dem eingebauten Sensor misst der Sticky am Ladekabel und in der Sonne
-einige Grad zu warm. Mit Ruuvi siehst du dort Temperatur, Feuchte, Signal und
-Sensorbatterie, so wie auf der Seite "Außen".
+einige Grad zu warm. Mit Ruuvi oder SensorBlue siehst du dort
+Temperatur, Feuchte, Signal und Sensorbatterie, so wie auf der Seite "Außen".
 
 **Batterien:** oben der Wert, der auch auf der Übersicht steht, darunter SmartShunt und
 zwei Supervolt. Ist ein SmartShunt zugeordnet, gilt nur er. Sonst zeigt die Übersicht den

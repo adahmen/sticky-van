@@ -32,6 +32,8 @@ Protokoll (Kennungen, Aufbau der Pakete, Formeln, Zahlenwerte), **kein Code**.
 | Quelle | Was daraus stammt | Lizenz der Quelle |
 | --- | --- | --- |
 | [mopeka-iot-ble](https://github.com/Bluetooth-Devices/mopeka-iot-ble) | Mopeka Pro: Paketaufbau, Modellkennungen, Füllhöhenformel | [MIT](licenses/mopeka-iot-ble-MIT.txt) |
+| [ThermoBeacon](https://github.com/iskalchev/ThermoBeacon) (`tb_protocol.py`), Copyright (c) 2021 Ivko Kalchev | ORIA und baugleiche: Herstellerkennungen und Paketaufbau | MIT |
+| [thermobeacon-ble](https://github.com/Bluetooth-Devices/thermobeacon-ble) (`parser.py`), Copyright (c) 2022 J. Nick Koston | ORIA und baugleiche: dieselben Angaben | MIT |
 | [ESPHome `mopeka_std_check`](https://github.com/esphome/esphome/tree/dev/esphome/components/mopeka_std_check) | Mopeka Standard: Paketaufbau, Typkennungen, Formeln für Batterie, Temperatur und Schallgeschwindigkeit, Mindestwerte für ein gültiges Echo | GPL-3.0 (C++-Teil) |
 | [ESPHome, Tanktabelle](https://github.com/esphome/esphome/blob/dev/esphome/components/mopeka_std_check/sensor.py) `EUROPE_11KG` | die Werte 38 und 366 mm für die 11-kg-Flasche | MIT (Python-Teil) |
 | [supersense-laser-pro-ha](https://github.com/brewie12/supersense-laser-pro-ha) | SuperSense: Kanäle, Weckbefehl, 8 Byte mit vier BCD-Werten, 9999 | keine Lizenzdatei |

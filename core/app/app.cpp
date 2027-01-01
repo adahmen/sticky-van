@@ -160,7 +160,7 @@ SettingsView App::settings_view() const
     v.interval_min = s.interval_min;
     v.clock = clock_now();
     if (s.innen == InnenSource::Sticky) v.rows[0] = "Sticky";
-    if (s.innen == InnenSource::Ruuvi) v.rows[0] = short_id(s.innen_mac);
+    if (s.innen == InnenSource::Funk) v.rows[0] = short_id(s.innen_mac);
     if (s.aussen_used) v.rows[1] = short_id(s.aussen_mac);
     if (s.water_used) v.rows[2] = s.water_name[0] ? s.water_name.data() : short_id(s.water_mac);
     if (s.shunt_used) v.rows[5] = short_id(s.shunt_mac);
@@ -317,14 +317,14 @@ HistoryView App::history_view(uint32_t now_s, int clock_s) const
     return v;
 }
 
-RuuviView App::ruuvi_view(int field, uint32_t now_s, int clock_s) const
+ThermoView App::thermo_view(int field, uint32_t now_s, int clock_s) const
 {
-    RuuviView v;
+    ThermoView v;
     const Settings &settings = model.settings;
     v.title = field == kInnen ? "Innen" : "Außen";
-    if (!settings.uses_ruuvi(field)) return v;
-    const Mac &mac = settings.ruuvi_mac(field);
-    v.sensor = ruuvi_name(mac);
+    if (!settings.uses_thermo(field)) return v;
+    const Mac &mac = settings.thermo_mac(field);
+    v.sensor = thermo_name(settings.thermo_type(field), mac);
     const Value value = model.field(static_cast<FieldId>(field), now_s);
     v.value = number(value, 1);
     const Sensor *s = model.find(mac);
@@ -391,7 +391,7 @@ void App::collect_rows(uint32_t now_s)
         }
         // Freie vor anderswo zugeordneten; Balken statt dBm, damit die Zeilen ruhig bleiben.
         const auto elsewhere = [&](const Sensor *s) {
-            const int owner = settings.ruuvi_field(s->mac);
+            const int owner = settings.thermo_field(s->mac);
             return owner != -1 && owner != field;
         };
         if (elsewhere(a) != elsewhere(b)) return elsewhere(b);
@@ -414,14 +414,14 @@ void App::collect_rows(uint32_t now_s)
                              s->button_latched ? "Knopf gedrückt"
                                  : owner == kNoSlot ? "Nicht zugeordnet" : "Gehört zu " + gas_name(owner),
                              model.level(s->mac, now_s, mm, at) ? centimeters(mm) + " cm" : "--", bars});
-        } else if (kind == Kind::Ruuvi) {
+        } else if (kind == Kind::Thermo) {
             float celsius = 0;
             uint32_t at = 0;
-            const int owner = settings.ruuvi_field(s->mac);
-            rows_.push_back({s->mac, owner == field, ruuvi_name(s->mac),
+            const int owner = settings.thermo_field(s->mac);
+            rows_.push_back({s->mac, owner == field, thermo_name(s->type, s->mac),
                              owner == -1 ? "Nicht zugeordnet" : owner == kInnen ? "Gehört zu Innen" : "Gehört zu Außen",
                              model.temperature(s->mac, now_s, celsius, at) ? decimal_text(celsius, 1) + "°" : "--",
-                             bars});
+                             bars, false, s->type});
         } else if (kind == Kind::Water) {
             const bool own = settings.water_used && settings.water_mac == s->mac;
             rows_.push_back({s->mac, own, s->name[0] ? s->name.data() : "SuperSense " + short_id(s->mac),
@@ -815,7 +815,7 @@ void App::start_scan(Page list, uint32_t now_s)
     model.start_scan(list == Page::List ? Kind::Mopeka
                      : list == Page::ShuntList ? Kind::Shunt
                      : list == Page::WaterList ? Kind::Water
-                     : list == Page::SvList ? Kind::Battery : Kind::Ruuvi);
+                     : list == Page::SvList ? Kind::Battery : Kind::Thermo);
     rows_.clear();
     list_page_ = 0;
     // Der Name steht oft nur in der Scan-Antwort.
@@ -947,7 +947,7 @@ void App::tap(int x, int y, uint32_t now_s)
         case Action::Select:
             if (page_ == Page::InnenList || page_ == Page::AussenList) {
                 const int field = page_ == Page::InnenList ? kInnen : kAussen;
-                settings.assign_ruuvi(field, hit.mac);
+                settings.assign_thermo(field, hit.mac, static_cast<ThermoType>(hit.arg));
                 assigned({kInnen, kAussen});
                 open(field == kInnen ? Page::Innen : Page::Aussen);
             } else if (page_ == Page::WaterList || page_ == Page::SvList) {
@@ -1070,11 +1070,11 @@ void App::tap(int x, int y, uint32_t now_s)
             break;
         case Action::Delete:
             if (page_ == Page::InnenDelete) {
-                settings.remove_ruuvi(kInnen);
+                settings.remove_thermo(kInnen);
                 assigned({kInnen});
                 open(Page::Innen);
             } else if (page_ == Page::AussenDelete) {
-                settings.remove_ruuvi(kAussen);
+                settings.remove_thermo(kAussen);
                 assigned({kAussen});
                 open(Page::Aussen);
             } else if (page_ == Page::ShuntDelete) {
@@ -1180,7 +1180,7 @@ DrawMode App::poll(Canvas &canvas, uint32_t now_s, int clock_s)
         // Beim Start kurz auf die zugeordneten Sensoren warten.
         bool missing = false;
         for (FieldId id : {kInnen, kAussen, kGas1, kGas2, kAufbau, kStarter}) {
-            if (id == kInnen && model.settings.innen != InnenSource::Ruuvi) continue;
+            if (id == kInnen && model.settings.innen != InnenSource::Funk) continue;
             if (id == kAufbau && model.house_from_batteries()) continue;  // wird abgefragt
             missing |= model.configured(id) && !model.field(id, now_s).has;
         }
@@ -1238,19 +1238,19 @@ DrawMode App::poll(Canvas &canvas, uint32_t now_s, int clock_s)
         break;
     case Page::Innen:
         if (model.settings.innen == InnenSource::Sticky) draw_innen(canvas, innen(now_s, clock_s), hits_);
-        else if (model.settings.innen == InnenSource::Ruuvi) draw_ruuvi(canvas, ruuvi_view(kInnen, now_s, clock_s), hits_);
+        else if (model.settings.innen == InnenSource::Funk) draw_thermo(canvas, thermo_view(kInnen, now_s, clock_s), hits_);
         else draw_innen_empty(canvas, hits_);
         break;
     case Page::InnenDelete:
-        if (model.settings.innen == InnenSource::Ruuvi) draw_ruuvi_delete(canvas, kInnen, model.settings.innen_mac, hits_);
+        if (model.settings.innen == InnenSource::Funk) draw_thermo_delete(canvas, kInnen, thermo_name(model.settings.innen_type, model.settings.innen_mac), hits_);
         else draw_innen_delete(canvas, hits_);
         break;
     case Page::Aussen:
-        if (model.settings.aussen_used) draw_ruuvi(canvas, ruuvi_view(kAussen, now_s, clock_s), hits_);
+        if (model.settings.aussen_used) draw_thermo(canvas, thermo_view(kAussen, now_s, clock_s), hits_);
         else draw_aussen_empty(canvas, hits_);
         break;
     case Page::AussenDelete:
-        draw_ruuvi_delete(canvas, kAussen, model.settings.aussen_mac, hits_);
+        draw_thermo_delete(canvas, kAussen, thermo_name(model.settings.aussen_type, model.settings.aussen_mac), hits_);
         break;
     case Page::Shunt:
         if (model.settings.shunt_used) draw_shunt(canvas, shunt_view(now_s, clock_s), hits_);

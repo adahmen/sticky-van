@@ -127,7 +127,8 @@ sim sx zweiter       # Supervolt: Antwort erst auf den zweiten Lesebefehl
 sim aus
 ```
 
-- Spielt einen Mopeka Standard, zwei Ruuvis (21 und 3 °C) und einen SmartShunt (87 %,
+- Spielt einen Mopeka Standard, zwei Ruuvis (21 und 3 °C), einen
+  SensorBlue (12,5 °C) und einen SmartShunt (87 %,
   13,28 V, −4,2 A, Starter 12,7 V) als vollständige Bluetooth-Pakete vor. Zugeordnet wird
   wie mit echten Geräten.
 - Dazu ein SuperSense ("SSBT1A2B", Rohwert 1802) und zwei SX100 (88 % und 76 %).
@@ -199,7 +200,14 @@ Angaben stammen, steht in [NOTICE.md](../NOTICE.md).
 | Mopeka Pro | Herstellerdaten 0x0059, 10 Byte | Modell, Batterie, Temperatur, Füllhöhe, Güte |
 | Mopeka Standard | Herstellerdaten 0x000D, 23 Byte, Dienst 0xADA0 | Typ, Batterie, Temperatur, bis zu 12 Echos (Zeit und Stärke) |
 | Ruuvi | Herstellerdaten 0x0499, Datenformat 5 | Temperatur, Feuchte, Batterie |
+| ORIA und baugleiche ("Sensor Blue") | Herstellerdaten 0x0010, 0x0011, 0x0014, 0x0015, 0x0018, 0x001B oder 0x0030, 18 Byte mit eigener MAC (meist Dienst 0xFFF0) | Knopf, Batterie in mV, Temperatur und Feuchte in 1/16, Sekunden seit dem Einschalten |
 | Victron SmartShunt | Herstellerdaten 0x02E1, "Instant Readout", AES-128-CTR | Spannung, Strom, Ladestand, Restlaufzeit, Aux |
+
+Beim ORIA-Paket zählt das niedrigste Byte zuerst: Byte 0 ist 0x00, Byte 1 der Knopf
+(0x80), 2 bis 7 die MAC rückwärts, dann je zwei Byte Spannung, Temperatur (mit Vorzeichen)
+und Feuchte, zuletzt vier Byte Laufzeit. Weil die Kennungen anderen Firmen gehören, gilt
+ein Paket nur, wenn die MAC zum Absender passt. Das Paket mit 20 Byte (kleinste und größte
+Werte) wird ignoriert.
 
 Die Suche beginnt passiv. Findet sie nach 10 s nichts, scannt sie aktiv; bei Gas, Wasser
 und Supervolt von Anfang an.

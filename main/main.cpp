@@ -144,9 +144,9 @@ void log_settings()
                std::to_string(s.size[slot]) + " kg; ";
     }
     const std::string innen = s.innen == InnenSource::Sticky ? std::string("Sticky")
-        : s.innen == InnenSource::Ruuvi ? ruuvi_name(s.innen_mac) : std::string("kein Sensor");
+        : s.innen == InnenSource::Funk ? thermo_name(s.innen_type, s.innen_mac) : std::string("kein Sensor");
     out += "Innen: " + innen + "; Außen: " +
-           (s.aussen_used ? ruuvi_name(s.aussen_mac) : std::string("kein Sensor")) + "; Batterien: " +
+           (s.aussen_used ? thermo_name(s.aussen_type, s.aussen_mac) : std::string("kein Sensor")) + "; Batterien: " +
            (s.shunt_used ? shunt_name(s.shunt_mac) : std::string("kein Sensor"));
     out += "; Wasser: " + (s.water_used ? std::string(s.water_name.data()) : std::string("kein Sensor")) + ", " +
            std::to_string(s.tank_l) + " L";
@@ -182,6 +182,10 @@ void on_advert(const Mac &mac, const uint8_t *data, size_t length, int rssi, uin
     } else if (got.what == Received::OtherRuuviFormat) {
         ESP_LOGW(kTag, "%s sendet ein anderes Datenformat (%u), nicht angezeigt", ruuvi_name(mac).c_str(),
                  got.advert.payload[0]);
+    } else if (got.what == Received::UnknownSensorBlue) {
+        // Ohne Adresse: nur das, was für eine neue Bauart gebraucht wird.
+        ESP_LOGW(kTag, "Thermometer mit unbekannter Kennung 0x%04X, %u Bytes, nicht angezeigt",
+                 static_cast<unsigned>(got.advert.company), static_cast<unsigned>(got.advert.length));
     } else if (got.what == Received::Mopeka) {
         // Zum Abgleich mit der Mopeka-App; nur die letzten zwei Bytes der Adresse.
         const mopeka::Reading &reading = got.mopeka;

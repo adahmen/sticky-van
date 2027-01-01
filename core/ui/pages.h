@@ -80,6 +80,7 @@ struct ListRow {
     std::string title, note, value;
     int bars;  // 0: ohne Signalsymbol (eingebauter Sensor)
     bool sticky = false;
+    ThermoType type = ThermoType::Ruuvi;  // Listen Innen und Außen
 };
 
 enum class ListKind { Gas, Innen, Aussen, Shunt, Water, Supervolt };
@@ -92,8 +93,8 @@ struct ListView {
     ListKind kind = ListKind::Gas;
 };
 
-// Sensorseite eines Ruuvi (Innen oder Außen).
-struct RuuviView {
+// Sensorseite eines Funkthermometers (Innen oder Außen).
+struct ThermoView {
     std::string title;          // "Außen"
     std::string value = "--";  // ohne "°"
     std::string sensor = "--", humidity = "--", battery = "--", received = "--";
@@ -179,6 +180,8 @@ std::string sensor_name(const Mac &mac, mopeka::Family family = mopeka::Family::
 // In der Liste ohne "Mopeka": "Pro 8F21".
 std::string sensor_label(const Mac &mac, mopeka::Family family, uint8_t model);
 std::string ruuvi_name(const Mac &mac);   // "Ruuvi 4C1E"
+// "Ruuvi 4C1E" bzw. "SensorBlue 2233".
+std::string thermo_name(ThermoType type, const Mac &mac);
 std::string shunt_name(const Mac &mac);   // "SmartShunt 7D30"
 std::string battery_name(const Mac &mac);    // "SX100 …4E91"
 std::string supervolt_title(int slot);       // "Supervolt 1"
@@ -201,8 +204,8 @@ void draw_innen_empty(Canvas &canvas, Hits &hits);
 void draw_innen(Canvas &canvas, const InnenView &view, Hits &hits);
 void draw_innen_delete(Canvas &canvas, Hits &hits);
 void draw_aussen_empty(Canvas &canvas, Hits &hits);
-void draw_ruuvi(Canvas &canvas, const RuuviView &view, Hits &hits);
-void draw_ruuvi_delete(Canvas &canvas, int field, const Mac &mac, Hits &hits);
+void draw_thermo(Canvas &canvas, const ThermoView &view, Hits &hits);
+void draw_thermo_delete(Canvas &canvas, int field, const std::string &sensor, Hits &hits);
 void draw_shunt_empty(Canvas &canvas, Hits &hits);
 void draw_shunt(Canvas &canvas, const ShuntView &view, Hits &hits);
 void draw_shunt_key(Canvas &canvas, const std::string &ssid, const std::string &password, Hits &hits);

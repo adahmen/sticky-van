@@ -4,6 +4,7 @@
 #include <cstring>
 
 #include "../decoder/ruuvi.h"
+#include "../decoder/sensorblue.h"
 #include "../link/uuids.h"
 #include "link_sim.h"
 
@@ -39,6 +40,25 @@ std::vector<uint8_t> ruuvi_payload(const Mac &mac, float celsius, float humidity
     word(16, sequence);
     for (int i = 0; i < 6; ++i) p[18 + i] = mac[i];
     return p;
+}
+
+// ORIA und baugleiche: Dienst 0xFFF0 und 18 Byte, Werte in 1/16.
+std::vector<uint8_t> sensorblue_advert(const Mac &mac, float celsius, float humidity, int millivolt,
+                                       uint32_t seconds)
+{
+    std::vector<uint8_t> data{2, 0x01, 0x06, 3, 0x02, 0xF0, 0xFF, sensorblue::kPayloadLength + 3, 0xFF,
+                              0x11, 0x00, 0, 0};
+    for (int i = 0; i < 6; ++i) data.push_back(mac[5 - i]);
+    const auto word = [&data](long value) {
+        data.push_back(static_cast<uint8_t>(value));
+        data.push_back(static_cast<uint8_t>(value >> 8));
+    };
+    word(millivolt);
+    word(std::lround(celsius * 16));
+    word(std::lround(humidity * 16));
+    word(seconds & 0xFFFF);
+    word(seconds >> 16);
+    return data;
 }
 
 // Batteriemonitor: 87 %, 13,28 V, -4,2 A, Starter 12,7 V, 41 Std.
@@ -101,11 +121,12 @@ std::vector<uint8_t> mopeka_standard()
 std::vector<Packet> packets(uint16_t counter)
 {
     const Mac warm{0x02, 0, 0, 0, 0x4C, 0x1E}, cold{0x02, 0, 0, 0, 0xB7, 0x2A},
-        shunt{0x02, 0, 0, 0, 0x7D, 0x30};
+        shunt{0x02, 0, 0, 0, 0x7D, 0x30}, blue{0x02, 0, 0, 0, 0x22, 0x33};
     return {
         {warm, advertisement(ruuvi::kCompanyId, ruuvi_payload(warm, 21.0f, 45, 2980, counter)), -55},
         {cold, advertisement(ruuvi::kCompanyId, ruuvi_payload(cold, 3.0f, 81, 2977, counter)), -67},
         {shunt, advertisement(victron::kCompanyId, shunt_payload(counter)), -58},
+        {blue, sensorblue_advert(blue, 12.5f, 60, 3010, counter), -73},
         {kWaterMac, service_advert(), -57},
         {kWaterMac, name_field("SSBT1A2B"), -57},
         {kBatteryMacA, name_field("SX100-A"), -56},

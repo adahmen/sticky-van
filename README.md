@@ -13,7 +13,7 @@ sticky-van ist eine Firmware für den Seeed Studio reTerminal Sticky. Das Gerät
 </p>
 
 > [!NOTE]
-> **Versionen 0.x sind Vorabversionen.** Version 1.0 erscheint erst, wenn alle Geräte aus der Liste unten im Fahrzeug getestet sind.
+> **Versionen 0.x sind Vorabversionen.** Version 1.0 erscheint erst, wenn alle Geräte aus der Liste unten im Fahrzeug getestet sind. Ausgenommen sind Nutzerwünsche für Geräte, die ich selbst nicht habe.
 
 **Inhalt:** [Hardware](#benötigte-hardware) · [Geräte und Sensoren](#unterstützte-geräte-und-sensoren) · [Funktionen](#funktionen) · [Screens](#screens) · [Installation](#installation) · [Für Entwickler](#hinweise-für-entwickler) · [Mitmachen](#mitmachen) · [Lizenz](#lizenz-und-rechtliches)
 
@@ -32,6 +32,7 @@ sticky-van ist eine Firmware für den Seeed Studio reTerminal Sticky. Das Gerät
 | Gas, zwei Flaschen mit 5 oder 11 kg | Mopeka Pro | ✅ Getestet |
 | Gas, zwei Flaschen mit 5 oder 11 kg | Mopeka Standard | ✅ Getestet |
 | Innen- und Außentemperatur | Ruuvi (Datenformat 5) | 🧪 Noch nicht getestet |
+| Innen- und Außentemperatur | ORIA und baugleiche (App Sensor Blue) | 🧪 Noch nicht getestet (Nutzerwunsch) |
 | Aufbau- und Starterbatterie | Victron SmartShunt | 🧪 Noch nicht getestet |
 | Frischwasser | SuperSense mit eingebautem Bluetooth | 🧪 Noch nicht getestet |
 | Bis zu zwei Aufbaubatterien einzeln | Supervolt SX100 | 🧪 Noch nicht getestet |
@@ -114,8 +115,8 @@ In den "Einstellungen" den Messwert antippen:
 
 | Messwert | So geht es |
 | --- | --- |
-| Innen | "Sticky" für den eingebauten Sensor oder einen Ruuvi antippen |
-| Außen | Den Ruuvi antippen |
+| Innen | "Sticky" für den eingebauten Sensor, einen Ruuvi oder einen SensorBlue antippen |
+| Außen | Den Ruuvi oder SensorBlue antippen |
 | Gas 1 und Gas 2 | Suchen, den Knopf am Mopeka drücken, Sensor und Flaschengröße wählen |
 | Wasser | SuperSense suchen und antippen, dann die Tankgröße einstellen |
 | Batterien | SmartShunt oder Supervolt suchen und antippen. Den Schlüssel des SmartShunt gibst du per Handy ein. |
@@ -177,4 +178,4 @@ Vor dem Absenden bitte MAC-Adressen, den Schlüssel des SmartShunt und WLAN-Date
 
 sticky-van steht unter der [MIT-Lizenz](LICENSE). Übernommene Bausteine und ihre Lizenzen stehen in [NOTICE.md](NOTICE.md).
 
-Dies ist ein privates Projekt ohne Verbindung zu Seeed Studio, Mopeka, Ruuvi, Victron Energy, SuperSense oder Supervolt. Die Namen gehören ihren Inhabern. Nutzung auf eigene Gefahr.
+Dies ist ein privates Projekt ohne Verbindung zu Seeed Studio, Mopeka, Ruuvi, Victron Energy, SuperSense, Supervolt, ORIA, Brifit, ThermoPlus oder SensorBlue. Die Namen gehören ihren Inhabern. Nutzung auf eigene Gefahr.

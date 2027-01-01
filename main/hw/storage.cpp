@@ -9,11 +9,12 @@
 namespace {
 constexpr char kTag[] = "storage";
 constexpr char kNamespace[] = "stickyvan";
-// Einstellungen ab v0.6. Die älteren Schlüssel werden nur gelesen und bleiben
+// Einstellungen ab v0.9. Die älteren Schlüssel werden nur gelesen und bleiben
 // unverändert, damit der Weg zurück möglich ist.
-constexpr char kKey[] = "einstellungen4";
+constexpr char kKey[] = "einstellungen5";
+constexpr char kV4Key[] = "einstellungen4";  // v0.6.0 bis v0.8.0
 constexpr char kV3Key[] = "einstellungen3";  // v0.5.0
-constexpr char kV4Key[] = "einstellungen";  // v0.4.0
+constexpr char kV2Key[] = "einstellungen";  // v0.4.0
 constexpr char kOldKey[] = "zuordnung";     // bis v0.3.1
 // SmartShunt: MAC und Schlüssel. Nie ausgeben.
 constexpr char kShuntKey[] = "shunt";
@@ -39,7 +40,7 @@ void storage_init(Settings &out, bool &has_key, victron::Key &key)
     uint8_t blob[kSettingsBytes];
     size_t length = 0;
     esp_err_t found = ESP_ERR_NVS_NOT_FOUND;
-    for (const char *name : {kKey, kV3Key, kV4Key, kOldKey}) {
+    for (const char *name : {kKey, kV4Key, kV3Key, kV2Key, kOldKey}) {
         length = sizeof(blob);
         found = nvs_get_blob(handle, name, blob, &length);
         if (found != ESP_ERR_NVS_NOT_FOUND) break;

@@ -215,7 +215,7 @@ Received Model::receive(const Mac &mac, const uint8_t *data, size_t length, int 
         return out;
     }
     if (ruuvi_result == ruuvi::Result::Ok) {
-        Sensor *slot = slot_for(mac, Kind::Ruuvi);
+        Sensor *slot = slot_for(mac, Kind::Thermo);
         if (slot == nullptr) return out;
         Sensor &s = heard(*slot, rssi, now_s);
         if (air.has_temperature) {
@@ -228,6 +228,30 @@ Received Model::receive(const Mac &mac, const uint8_t *data, size_t length, int 
         s.has_volt = air.has_battery;
         s.volt = air.battery_volt;
         out.what = Received::Ruuvi;
+        return out;
+    }
+
+    sensorblue::Reading blue;
+    const sensorblue::Result blue_result = sensorblue::decode(advert, mac, blue);
+    if (blue_result == sensorblue::Result::UnknownId) {
+        if (first_other_format(mac)) out.what = Received::UnknownSensorBlue;
+        return out;
+    }
+    if (blue_result == sensorblue::Result::Ok) {
+        Sensor *slot = slot_for(mac, Kind::Thermo);
+        if (slot == nullptr) return out;
+        Sensor &s = heard(*slot, rssi, now_s);
+        s.type = ThermoType::SensorBlue;
+        if (blue.has_temperature) {
+            s.has_temp = true;
+            s.temp_c = blue.temperature_c;
+            s.temp_s = now_s;
+        }
+        s.has_humidity = blue.has_humidity;
+        s.humidity = blue.humidity;
+        s.has_volt = true;
+        s.volt = blue.battery_volt;
+        out.what = Received::SensorBlue;
         return out;
     }
 
@@ -363,17 +387,18 @@ void Model::recall(const SensorMemory (&in)[kRemembered], const ShuntState &shun
         Mac mac;
         std::copy(m.mac, m.mac + 6, mac.begin());
         const bool gas = settings.slot_of(mac) != kNoSlot;
-        if ((!gas && settings.ruuvi_field(mac) == -1) || find(mac) != nullptr) continue;
+        if ((!gas && settings.thermo_field(mac) == -1) || find(mac) != nullptr) continue;
         Sensor &s = sensors[next++];
         s = Sensor{};
         s.used = true;
-        s.kind = gas ? Kind::Mopeka : Kind::Ruuvi;
+        s.kind = gas ? Kind::Mopeka : Kind::Thermo;
         s.mac = mac;
         if (gas) {
             s.has_level = m.flags & kMemValue;
             s.level_mm = m.value;
             s.level_s = m.value_s;
         } else {
+            s.type = settings.thermo_type(settings.thermo_field(mac));
             s.has_temp = m.flags & kMemValue;
             s.temp_c = m.value;
             s.temp_s = m.value_s;
@@ -396,8 +421,8 @@ bool Model::source_assigned(int source) const
     switch (source) {
     case kSrcGas1: return settings.used[kSlot1];
     case kSrcGas2: return settings.used[kSlot2];
-    case kSrcInnen: return settings.uses_ruuvi(kInnen);
-    case kSrcAussen: return settings.uses_ruuvi(kAussen);
+    case kSrcInnen: return settings.uses_thermo(kInnen);
+    case kSrcAussen: return settings.uses_thermo(kAussen);
     case kSrcShunt: return settings.shunt_used;
     default: return false;
     }
@@ -529,7 +554,7 @@ Value Model::field(FieldId id, uint32_t now_s) const
             v.time_s = innen_s;
         }
     } else if (id == kInnen || id == kAussen) {
-        v.has = temperature(settings.ruuvi_mac(id), now_s, v.value, v.time_s);
+        v.has = temperature(settings.thermo_mac(id), now_s, v.value, v.time_s);
     } else if (id == kGas1 || id == kGas2) {
         const int slot = id == kGas1 ? kSlot1 : kSlot2;
         float mm = 0;

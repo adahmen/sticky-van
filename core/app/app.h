@@ -114,7 +114,7 @@ public:
     OverviewView overview(uint32_t now_s, int clock_s) const;
     SettingsView settings_view() const;
     HistoryView history_view(uint32_t now_s, int clock_s) const;
-    RuuviView ruuvi_view(int field, uint32_t now_s, int clock_s) const;
+    ThermoView thermo_view(int field, uint32_t now_s, int clock_s) const;
     ShuntView shunt_view(uint32_t now_s, int clock_s) const;
     ListView list() const;
     BatteriesView batteries_view(uint32_t now_s) const;

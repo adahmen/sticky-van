@@ -4,6 +4,7 @@ Was mit echten Geräten am Sticky geprüft ist und was noch fehlt. Alles andere 
 Tests auf dem Computer und mit dem [Testmodus](entwicklung.md#testmodus) geprüft.
 
 Version 1.0 erscheint erst, wenn alle Geräte der Liste im Fahrzeug getestet sind.
+Ausgenommen sind Nutzerwünsche für Geräte, die ich selbst nicht habe.
 
 ## Mit echten Geräten geprüft
 
@@ -37,6 +38,12 @@ Version 1.0 erscheint erst, wenn alle Geräte der Liste im Fahrzeug getestet sin
 
 - [ ] Zuordnen; sind mehrere an den letzten vier Zeichen zu unterscheiden?
 - [ ] Temperatur, Feuchte und Sensorbatterie mit der Ruuvi-App vergleichen
+
+**ORIA und baugleiche (App Sensor Blue)** (🧪 Noch nicht getestet, Nutzerwunsch)
+
+- [ ] Wird erkannt und lässt sich zuordnen
+- [ ] Temperatur, Feuchte und Sensorbatterie mit der App vergleichen
+- [ ] Empfang im Schlafbetrieb
 
 **Victron SmartShunt** (noch nicht mit echtem Gerät)
 

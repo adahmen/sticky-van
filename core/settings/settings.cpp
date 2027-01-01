@@ -6,7 +6,8 @@
 #include "../config.h"
 
 namespace {
-constexpr uint8_t kVersion = 4;
+constexpr uint8_t kVersion = 5;
+constexpr uint8_t kVersion4 = 4;
 constexpr uint8_t kVersion3 = 3;
 constexpr uint8_t kVersion2 = 2;
 }
@@ -44,37 +45,43 @@ void Settings::set_innen(InnenSource source)
     if (source != innen) ++generation[kInnen];
     innen = source;
     innen_mac = {};
+    innen_type = ThermoType::Ruuvi;
 }
 
-bool Settings::uses_ruuvi(int field) const
+bool Settings::uses_thermo(int field) const
 {
-    return field == kInnen ? innen == InnenSource::Ruuvi : field == kAussen && aussen_used;
+    return field == kInnen ? innen == InnenSource::Funk : field == kAussen && aussen_used;
 }
 
-int Settings::ruuvi_field(const Mac &address) const
+int Settings::thermo_field(const Mac &address) const
 {
     for (int field : {kInnen, kAussen}) {
-        if (uses_ruuvi(field) && ruuvi_mac(field) == address) return field;
+        if (uses_thermo(field) && thermo_mac(field) == address) return field;
     }
     return -1;
 }
 
-void Settings::assign_ruuvi(int field, const Mac &address)
+void Settings::assign_thermo(int field, const Mac &address, ThermoType type)
 {
-    if (uses_ruuvi(field) && ruuvi_mac(field) == address) return;
-    const int old = ruuvi_field(address);
-    if (old != -1) remove_ruuvi(old);
+    if (uses_thermo(field) && thermo_mac(field) == address) {
+        (field == kInnen ? innen_type : aussen_type) = type;
+        return;
+    }
+    const int old = thermo_field(address);
+    if (old != -1) remove_thermo(old);
     ++generation[field];
     if (field == kInnen) {
-        innen = InnenSource::Ruuvi;
+        innen = InnenSource::Funk;
         innen_mac = address;
+        innen_type = type;
     } else {
         aussen_used = true;
         aussen_mac = address;
+        aussen_type = type;
     }
 }
 
-void Settings::remove_ruuvi(int field)
+void Settings::remove_thermo(int field)
 {
     if (field == kInnen) {
         set_innen(InnenSource::None);
@@ -82,6 +89,7 @@ void Settings::remove_ruuvi(int field)
         ++generation[kAussen];
         aussen_used = false;
         aussen_mac = {};
+        aussen_type = ThermoType::Ruuvi;
     }
 }
 
@@ -163,7 +171,7 @@ int Settings::battery_count() const { return battery_used[0] + battery_used[1]; 
 
 bool Settings::uses(const Mac &address) const
 {
-    return slot_of(address) != kNoSlot || ruuvi_field(address) != -1 || (shunt_used && shunt_mac == address) ||
+    return slot_of(address) != kNoSlot || thermo_field(address) != -1 || (shunt_used && shunt_mac == address) ||
            (water_used && water_mac == address) || battery_slot(address) != -1;
 }
 
@@ -192,7 +200,8 @@ std::string Settings::gas_label(int slot) const
 // Aufbau: Version, je Platz (belegt, MAC, Größe), Innen, MAC, Intervall, Zähler;
 // ab Version 3 dahinter Außen und SmartShunt (je belegt, MAC); ab Version 4
 // Wasser (belegt, Adresstyp, MAC, Name), MAC des Abgleichs, Tankgröße, Punkte
-// (Anzahl, 6 x Promille und Rohwert) und je Supervolt (belegt, Adresstyp, MAC).
+// (Anzahl, 6 x Promille und Rohwert) und je Supervolt (belegt, Adresstyp, MAC);
+// ab Version 5 die Bauart der Thermometer innen und außen.
 void settings_save(const Settings &s, uint8_t (&out)[kSettingsBytes])
 {
     out[0] = kVersion;
@@ -238,6 +247,8 @@ void settings_save(const Settings &s, uint8_t (&out)[kSettingsBytes])
         *p++ = s.battery_type[i];
         bytes(s.battery_mac[i].data(), 6);
     }
+    *p++ = static_cast<uint8_t>(s.innen_type);
+    *p++ = static_cast<uint8_t>(s.aussen_type);
 }
 
 namespace {
@@ -302,7 +313,8 @@ bool settings_load(const uint8_t *data, size_t length, Settings &out)
         }
         return true;
     }
-    const bool v4 = length == kSettingsBytes && data[0] == kVersion;
+    const bool v5 = length == kSettingsBytes && data[0] == kVersion;
+    const bool v4 = v5 || (length == kSettingsV4Bytes && data[0] == kVersion4);
     const bool current = v4 || (length == kSettingsV3Bytes && data[0] == kVersion3);
     if (!current && !(length == kSettingsV2Bytes && data[0] == kVersion2)) return false;
     out = Settings{};
@@ -319,7 +331,7 @@ bool settings_load(const uint8_t *data, size_t length, Settings &out)
     }
     const uint8_t innen = *p++;
     if (innen == static_cast<uint8_t>(InnenSource::Sticky)) out.innen = InnenSource::Sticky;
-    if (current && innen == static_cast<uint8_t>(InnenSource::Ruuvi)) out.innen = InnenSource::Ruuvi;
+    if (current && innen == static_cast<uint8_t>(InnenSource::Funk)) out.innen = InnenSource::Funk;
     std::memcpy(out.innen_mac.data(), p, 6);
     p += 6;
     const uint8_t interval = *p++;
@@ -333,5 +345,12 @@ bool settings_load(const uint8_t *data, size_t length, Settings &out)
         entry(out.shunt_used, out.shunt_mac);
     }
     if (v4) load_v4(p, out);
+    if (v5) {
+        const auto type = [](uint8_t value) {
+            return value == static_cast<uint8_t>(ThermoType::SensorBlue) ? ThermoType::SensorBlue : ThermoType::Ruuvi;
+        };
+        if (out.uses_thermo(kInnen)) out.innen_type = type(data[kSettingsV4Bytes]);
+        if (out.uses_thermo(kAussen)) out.aussen_type = type(data[kSettingsV4Bytes + 1]);
+    }
     return true;
 }

@@ -288,12 +288,29 @@ int main(int argc, char **argv)
     list_page("innen-liste", {0, {sticky, ruuvi_row(warm, false, "Nicht zugeordnet", "20,9°", 4),
                                   ruuvi_row(cold, false, "Nicht zugeordnet", "3,0°", 2)},
                               0, false, ListKind::Innen});
+    const Mac blue{2, 0xBB, 0xCC, 0x11, 0x22, 0x33};
+    const std::string blue_name = thermo_name(ThermoType::SensorBlue, blue);
     list_page("aussen-liste", {0, {ruuvi_row(cold, true, "Nicht zugeordnet", "3,0°", 3),
-                                   ruuvi_row(warm, false, "Gehört zu Innen", "20,9°", 4)},
+                                   ruuvi_row(warm, false, "Gehört zu Innen", "20,9°", 4),
+                                   {blue, false, blue_name, "Nicht zugeordnet", "24,9°", 2, false,
+                                    ThermoType::SensorBlue}},
                                0, false, ListKind::Aussen});
     page("aussen-detail", [&] {
-        draw_ruuvi(canvas, {"Außen", "3,0", "Ruuvi B72A", "81 %", "2,98 V", "14:32", 3}, hits);
+        draw_thermo(canvas, {"Außen", "3,0", "Ruuvi B72A", "81 %", "2,98 V", "14:32", 3}, hits);
     });
+    page("sensorblue-detail", [&] {
+        draw_thermo(canvas, {"Außen", "24,9", blue_name, "58 %", "3,13 V", "14:32", 2}, hits);
+    });
+    page("sensorblue-loeschen", [&] { draw_thermo_delete(canvas, kAussen, blue_name, hits); });
+    // Breiteste Buchstaben.
+    const std::string wide = thermo_name(ThermoType::SensorBlue, {2, 0, 0, 0, 0xAA, 0xAA});
+    page("sonder-sensorblue-loeschen-breit", [&] { draw_thermo_delete(canvas, kInnen, wide, hits); });
+    page("sonder-sensorblue-detail-breit", [&] {
+        draw_thermo(canvas, {"Innen", "-12,5", wide, "100 %", "3,13 V", "14:32", 2}, hits);
+    });
+    list_page("sonder-sensorblue-liste-breit", {0, {{blue, true, wide, "Gehört zu Innen", "-12,5°", 2, false,
+                                                     ThermoType::SensorBlue}},
+                                                0, false, ListKind::Innen});
     page("shunt-leer", [&] { draw_shunt_empty(canvas, hits); });
     list_page("shunt-liste", {0, {{shunt, true, shunt_name(shunt), "Nicht zugeordnet", "gut", 4}},
                               0, false, ListKind::Shunt});
@@ -331,13 +348,13 @@ int main(int argc, char **argv)
     page("sonder-shunt-strom-dreistellig", [&] {
         draw_shunt(canvas, {"5", "14,4", true, "10,50 V", "123,4 A", "1092 Std.", "00:00", 2}, hits);
     });
-    page("sonder-ruuvi-leer", [&] { draw_ruuvi(canvas, {"Innen", "--", "Ruuvi 4C1E"}, hits); });
+    page("sonder-ruuvi-leer", [&] { draw_thermo(canvas, {"Innen", "--", "Ruuvi 4C1E"}, hits); });
     page("sonder-ruuvi-kalt", [&] {
-        draw_ruuvi(canvas, {"Außen", "-12,5", "Ruuvi B72A", "100 %", "1,60 V", "14:32", 1}, hits);
+        draw_thermo(canvas, {"Außen", "-12,5", "Ruuvi B72A", "100 %", "1,60 V", "14:32", 1}, hits);
     });
     page("sonder-aussen-leer", [&] { draw_aussen_empty(canvas, hits); });
-    page("sonder-aussen-loeschen", [&] { draw_ruuvi_delete(canvas, kAussen, cold, hits); });
-    page("sonder-innen-ruuvi-loeschen", [&] { draw_ruuvi_delete(canvas, kInnen, warm, hits); });
+    page("sonder-aussen-loeschen", [&] { draw_thermo_delete(canvas, kAussen, ruuvi_name(cold), hits); });
+    page("sonder-innen-ruuvi-loeschen", [&] { draw_thermo_delete(canvas, kInnen, ruuvi_name(warm), hits); });
     page("sonder-shunt-loeschen", [&] { draw_shunt_delete(canvas, shunt, false, hits); });
     page("sonder-shunt-loeschen-supervolt", [&] { draw_shunt_delete(canvas, shunt, true, hits); });
     page("sonder-shunt-pruefen", [&] { draw_shunt_check(canvas, hits); });

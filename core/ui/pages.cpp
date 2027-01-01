@@ -328,6 +328,11 @@ std::string sensor_label(const Mac &mac, mopeka::Family family, uint8_t model)
     return (kind.empty() ? std::string("Mopeka") : kind) + " " + short_id(mac);
 }
 std::string ruuvi_name(const Mac &mac) { return "Ruuvi " + short_id(mac); }
+std::string thermo_name(ThermoType type, const Mac &mac)
+{
+    // Die Marke lässt sich aus dem Funk nicht erkennen.
+    return type == ThermoType::SensorBlue ? "SensorBlue " + short_id(mac) : ruuvi_name(mac);
+}
 std::string shunt_name(const Mac &mac) { return "SmartShunt " + short_id(mac); }
 std::string battery_name(const Mac &mac) { return "SX100 …" + short_id(mac); }
 std::string supervolt_title(int slot) { return "Supervolt " + std::to_string(slot + 1); }
@@ -660,7 +665,8 @@ void draw_list(Canvas &c, const ListView &v, Hits &hits)
         } else {
             right(c, 432, top + 44, 40, 600, 36, row.value, fg);
         }
-        hits.push_back({24, top, 432, 128, row.sticky ? Action::PickSticky : Action::Select, 0, row.mac});
+        hits.push_back({24, top, 432, 128, row.sticky ? Action::PickSticky : Action::Select,
+                        static_cast<int>(row.type), row.mac});
     }
     centered(c, 240, spaced ? 644 : 647, 30, 500, 26, list_footer(v));
     button(c, 24, 692, 432, 88, "Erneut suchen", false);
@@ -818,7 +824,7 @@ void draw_aussen_empty(Canvas &c, Hits &hits)
     hits.push_back({24, 692, 432, 88, Action::ChooseSensor, 0, {}});
 }
 
-void draw_ruuvi(Canvas &c, const RuuviView &v, Hits &hits)
+void draw_thermo(Canvas &c, const ThermoView &v, Hits &hits)
 {
     c.clear();
     header(c, hits, v.title);
@@ -844,14 +850,15 @@ void draw_ruuvi(Canvas &c, const RuuviView &v, Hits &hits)
     change_buttons(c, hits, "Anderen Sensor zuordnen");
 }
 
-void draw_ruuvi_delete(Canvas &c, int field, const Mac &mac, Hits &hits)
+void draw_thermo_delete(Canvas &c, int field, const std::string &sensor, Hits &hits)
 {
     const std::string name = field == kInnen ? "Innen" : "Außen";
     c.clear();
     header(c, hits, "Löschen?");
     rule(c, 124);
     radio_symbol(c, 49, 185);
-    centered(c, 109, 343, 34, 600, 30, ruuvi_name(mac));
+    // Unter dem Symbol; ein langer Name rückt nach rechts bis zum Rand.
+    centered(c, std::max(109, 24 + width(600, 30, sensor) / 2), 343, 34, 600, 30, sensor);
     thermometer(c, 341, 157, kBlack);
     centered(c, 381, 343, 34, 600, 30, name);
     const std::string first = name + " zeigt danach keine";

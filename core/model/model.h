@@ -6,6 +6,7 @@
 #include "../decoder/jbd.h"
 #include "../decoder/mopeka.h"
 #include "../decoder/ruuvi.h"
+#include "../decoder/sensorblue.h"
 #include "../decoder/victron.h"
 #include "../settings/settings.h"
 
@@ -15,7 +16,7 @@ struct Value {
     uint32_t time_s = 0;  // Zeitpunkt der Messung (monoton)
 };
 
-enum class Kind : uint8_t { Mopeka, Ruuvi, Shunt, Water, Battery };
+enum class Kind : uint8_t { Mopeka, Thermo, Shunt, Water, Battery };
 
 // Die zugeordneten Sensoren, auf deren Messwerte das Gerät wartet.
 enum Source { kSrcGas1, kSrcGas2, kSrcInnen, kSrcAussen, kSrcShunt, kSources };
@@ -40,7 +41,8 @@ struct Sensor {
     bool has_level = false;
     float level_mm = 0;  // letzter gültiger Messwert
     uint32_t level_s = 0;
-    // Ruuvi
+    // Funkthermometer (Ruuvi, SensorBlue)
+    ThermoType type = ThermoType::Ruuvi;
     bool has_temp = false, has_humidity = false, has_volt = false;
     float temp_c = 0, humidity = 0, volt = 0;
     uint32_t temp_s = 0;
@@ -96,7 +98,7 @@ constexpr uint32_t kLinkValidMinS = 135 * 60;
 
 // Was ein Werbepaket war (für das Log).
 struct Received {
-    enum What { Ignored, Mopeka, UnknownMopeka, Ruuvi, OtherRuuviFormat, Shunt, Water, Battery } what = Ignored;
+    enum What { Ignored, Mopeka, UnknownMopeka, Ruuvi, OtherRuuviFormat, SensorBlue, UnknownSensorBlue, Shunt, Water, Battery } what = Ignored;
     mopeka::Reading mopeka{};
     Advert advert{};
 };
@@ -120,7 +122,7 @@ public:
     const Sensor *find(const Mac &mac) const;
     // Gültige Füllhöhe (jünger als settings.stale_s()) eines Sensors.
     bool level(const Mac &mac, uint32_t now_s, float &mm, uint32_t &time_s) const;
-    // Gültige Temperatur eines Ruuvi.
+    // Gültige Temperatur eines Funkthermometers.
     bool temperature(const Mac &mac, uint32_t now_s, float &celsius, uint32_t &time_s) const;
     Value field(FieldId id, uint32_t now_s) const;
     // Das Feld hat einen Sensor (Starter: und dieser misst die Starterbatterie).

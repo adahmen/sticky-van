@@ -155,8 +155,8 @@ Bytes shunt_advert(const Bytes &record, const victron::Key &key)
 void test_values_and_aux_modes()
 {
     Model m;
-    m.settings.assign_ruuvi(kInnen, kWarm);
-    m.settings.assign_ruuvi(kAussen, kCold);
+    m.settings.assign_thermo(kInnen, kWarm);
+    m.settings.assign_thermo(kAussen, kCold);
     m.assign_shunt(kShunt, sim::kPublicTestKey);
     feed(m, 100);
     CHECK(near(m.field(kInnen, 100).value, 21.0f) && near(m.field(kAussen, 100).value, 3.0f));
@@ -200,14 +200,14 @@ void test_upgrade_settings()
     Bytes v1{1, 1, 2, 0, 0, 0, 0x8F, 0x21, 1, 2, 0, 0, 0, 0x3C, 0xA7};
     CHECK(settings_load(v1.data(), v1.size(), s) && s.used[kSlot1] && s.used[kSlot2] && s.interval_min == 30);
     // Neue Fassung hin und zurück.
-    s.assign_ruuvi(kInnen, kWarm);
-    s.assign_ruuvi(kAussen, kCold);
+    s.assign_thermo(kInnen, kWarm);
+    s.assign_thermo(kAussen, kCold);
     s.assign_shunt(kShunt);
     uint8_t blob[kSettingsBytes];
     settings_save(s, blob);
     Settings loaded;
     CHECK(settings_load(blob, sizeof(blob), loaded));
-    CHECK(loaded.innen == InnenSource::Ruuvi && loaded.innen_mac == kWarm);
+    CHECK(loaded.innen == InnenSource::Funk && loaded.innen_mac == kWarm);
     CHECK(loaded.aussen_used && loaded.aussen_mac == kCold && loaded.shunt_used && loaded.shunt_mac == kShunt);
     CHECK(std::memcmp(loaded.generation, s.generation, sizeof(s.generation)) == 0);
 }
@@ -215,17 +215,17 @@ void test_upgrade_settings()
 void test_move_ruuvi()
 {
     Settings s;
-    s.assign_ruuvi(kInnen, kWarm);
-    s.assign_ruuvi(kAussen, kCold);
+    s.assign_thermo(kInnen, kWarm);
+    s.assign_thermo(kAussen, kCold);
     const uint8_t inside = s.generation[kInnen], outside = s.generation[kAussen];
-    s.assign_ruuvi(kAussen, kCold);  // unverändert
+    s.assign_thermo(kAussen, kCold);  // unverändert
     CHECK(s.generation[kAussen] == outside);
-    s.assign_ruuvi(kAussen, kWarm);  // umhängen: beide Felder beginnen neu
+    s.assign_thermo(kAussen, kWarm);  // umhängen: beide Felder beginnen neu
     CHECK(s.innen == InnenSource::None && s.aussen_mac == kWarm);
     CHECK(s.generation[kInnen] == inside + 1 && s.generation[kAussen] == outside + 1);
     s.set_innen(InnenSource::Sticky);
-    s.assign_ruuvi(kInnen, kWarm);
-    CHECK(!s.aussen_used && s.innen == InnenSource::Ruuvi && s.ruuvi_field(kWarm) == kInnen);
+    s.assign_thermo(kInnen, kWarm);
+    CHECK(!s.aussen_used && s.innen == InnenSource::Funk && s.thermo_field(kWarm) == kInnen);
     const uint8_t aufbau = s.generation[kAufbau];
     s.assign_shunt(kShunt);
     s.assign_shunt(kShunt);  // nur ein neuer Schlüssel
@@ -266,7 +266,7 @@ void test_wait_for_missing_sensors()
     }
     {  // Ruuvi mit ungültiger Temperatur
         Model m;
-        m.settings.assign_ruuvi(kAussen, kCold);
+        m.settings.assign_thermo(kAussen, kCold);
         const Bytes bad = advertisement(ruuvi::kCompanyId, hex("0580005394C37C0004FFFC040CAC364200CD" + kFakeMac));
         const Bytes good = advertisement(ruuvi::kCompanyId, hex("0512FC5394C37C0004FFFC040CAC364200CD" + kFakeMac));
         wait_rule(m, kSrcAussen, kCold, bad, good);
@@ -413,15 +413,16 @@ void test_page_changes()
     r.second();
     r.packets();
     r.wait(3);
-    CHECK(r.app.list().rows.size() == 2 && r.app.list().kind == ListKind::Aussen);
+    CHECK(r.app.list().rows.size() == 3 && r.app.list().kind == ListKind::Aussen);
+    CHECK(r.app.list().rows[2].title == "SensorBlue 2233");
     CHECK(!r.app.list().rows[0].black);
     CHECK(r.second() == Page::AussenList);  // erneut suchen
     r.packets();
     r.wait(3);
     CHECK(r.tap(240, 436) == Page::Aussen && r.app.take_save_request());  // Zeile 2: kälter, schwächer
     CHECK(r.app.model.settings.aussen_mac == kCold);
-    CHECK(r.app.ruuvi_view(kAussen, r.now, 3600).humidity == "81 %");
-    CHECK(r.app.ruuvi_view(kAussen, r.now, 3600).battery == "2,98 V");
+    CHECK(r.app.thermo_view(kAussen, r.now, 3600).humidity == "81 %");
+    CHECK(r.app.thermo_view(kAussen, r.now, 3600).battery == "2,98 V");
     CHECK(r.first() == Page::AussenList);
     r.packets();
     r.wait(3);
@@ -435,18 +436,20 @@ void test_page_changes()
     CHECK(r.first() == Page::Aussen && !r.app.model.settings.aussen_used && r.app.take_save_request());
 
     // Innen: Sticky zuerst, ein Ruuvi vom anderen Platz steht hinten.
-    r.app.model.settings.assign_ruuvi(kAussen, kWarm);
+    r.app.model.settings.assign_thermo(kAussen, kWarm);
     r.settings_page();
     CHECK(r.row(0) == Page::Innen && r.second() == Page::InnenList && r.app.scanning());
     r.packets();
     r.wait(3);
     const ListView inside = r.app.list();
-    CHECK(inside.rows.size() == 3 && inside.rows[0].sticky && inside.rows[1].title == "Ruuvi B72A");
-    CHECK(inside.rows[2].note == "Gehört zu Außen");
+    CHECK(inside.rows.size() == 4 && inside.rows[0].sticky && inside.rows[1].title == "Ruuvi B72A");
+    CHECK(inside.rows[2].title == "SensorBlue 2233" && inside.rows[3].note == "Gehört zu Außen");
     r.wait(config::kSucheS);
-    CHECK(list_footer(r.app.list()) == "3 Sensoren gefunden");
-    CHECK(r.tap(240, 568) == Page::Innen);  // umhängen
-    CHECK(r.app.model.settings.innen == InnenSource::Ruuvi && !r.app.model.settings.aussen_used);
+    CHECK(list_footer(r.app.list()) == "4 Sensoren gefunden · Seite 1/2");
+    r.app.down(r.now);
+    r.poll();
+    CHECK(r.tap(240, 284) == Page::Innen);  // umhängen
+    CHECK(r.app.model.settings.innen == InnenSource::Funk && !r.app.model.settings.aussen_used);
     CHECK(r.second() == Page::InnenDelete && r.first() == Page::Innen);
     CHECK(r.app.model.settings.innen == InnenSource::None);
 
@@ -585,7 +588,7 @@ void test_timeouts_and_scan_mode()
 void test_temperature_history_fields()
 {
     Rig r;
-    r.app.model.settings.assign_ruuvi(kAussen, kCold);
+    r.app.model.settings.assign_thermo(kAussen, kCold);
     r.wait(1);
     r.home();
     CHECK(r.tap(340, 120) == Page::History);
@@ -821,11 +824,214 @@ void test_version_label()
     CHECK(app.settings_view().version == "sticky-van v0.9.0");
 }
 
+// Erfundene MAC 02:BB:CC:11:22:33, vollständiges Werbepaket.
+const Mac kBlue{0x02, 0xBB, 0xCC, 0x11, 0x22, 0x33};
+const std::string kBluePacket = "020106" "0302F0FF" "15FF1100" "0000332211CCBB023C0C8F01A103B9D70300";
+
+// Paket mit anderer Kennung, Temperatur und Feuchte (Rohwerte in 1/16).
+Bytes blue_packet(int company, int temperature = 0x018F, int humidity = 0x03A1, bool service = true)
+{
+    Bytes data = hex(kBluePacket);
+    data[9] = uint8_t(company);
+    data[10] = uint8_t(company >> 8);
+    data[21] = uint8_t(temperature);
+    data[22] = uint8_t(temperature >> 8);
+    data[23] = uint8_t(humidity);
+    data[24] = uint8_t(humidity >> 8);
+    if (!service) data[5] = 0xAA;  // anderer Dienst
+    return data;
+}
+
+sensorblue::Result blue_decode(const Bytes &data, sensorblue::Reading &r, const Mac &mac = kBlue)
+{
+    return sensorblue::decode(parse_advert(data.data(), data.size()), mac, r);
+}
+
+void test_sensorblue_decoder()
+{
+    sensorblue::Reading r;
+    CHECK(blue_decode(hex(kBluePacket), r) == sensorblue::Result::Ok);
+    CHECK(r.has_temperature && near(r.temperature_c, 24.9375f) && r.has_humidity && near(r.humidity, 58.0625f));
+    CHECK(near(r.battery_volt, 3.132f) && !r.button);
+    CHECK(blue_decode(blue_packet(0x11, 0xFFA8), r) == sensorblue::Result::Ok && near(r.temperature_c, -5.5f));
+    for (int company : {0x10, 0x11, 0x14, 0x15, 0x18, 0x1B, 0x30}) {
+        CHECK(blue_decode(blue_packet(company), r) == sensorblue::Result::Ok);
+        CHECK(blue_decode(blue_packet(company, 0x018F, 0x03A1, false), r) == sensorblue::Result::Ok);
+    }
+    Mac other = kBlue;
+    other[5] ^= 1;
+    CHECK(blue_decode(hex(kBluePacket), r, other) == sensorblue::Result::NotSensorBlue);
+    // Kleinste und größte Werte: 20 Byte nach der Kennung; und zu kurz.
+    const Bytes twenty = advertisement(0x11, hex("0000332211CCBB028F01A0000000A8FF01000000"));
+    CHECK(parse_advert(twenty.data(), twenty.size()).length == 20);
+    CHECK(blue_decode(twenty, r) == sensorblue::Result::NotSensorBlue);
+    CHECK(blue_decode(advertisement(0x11, hex("0000332211CCBB023C0C8F01A103B9D703")), r) ==
+          sensorblue::Result::NotSensorBlue);
+    CHECK(blue_decode(blue_packet(0x12), r) == sensorblue::Result::UnknownId);
+    CHECK(blue_decode(blue_packet(0x12, 0x018F, 0x03A1, false), r) == sensorblue::Result::NotSensorBlue);
+    // Unplausibel: -40 bis 100 Grad und höchstens 100 % gelten noch.
+    CHECK(blue_decode(blue_packet(0x11, -40 * 16, 100 * 16), r) == sensorblue::Result::Ok);
+    CHECK(r.has_temperature && r.has_humidity);
+    CHECK(blue_decode(blue_packet(0x11, 100 * 16), r) == sensorblue::Result::Ok && r.has_temperature);
+    for (int temperature : {-40 * 16 - 1, 100 * 16 + 1}) {
+        CHECK(blue_decode(blue_packet(0x11, temperature, 100 * 16 + 1), r) == sensorblue::Result::Ok);
+        CHECK(!r.has_temperature && !r.has_humidity);
+    }
+    // Im Modell: unplausible Temperatur wird nicht übernommen.
+    Model m;
+    m.settings.assign_thermo(kAussen, kBlue, ThermoType::SensorBlue);
+    const auto feed_one = [&m](const Bytes &data, uint32_t now) {
+        return m.receive(kBlue, data.data(), data.size(), -50, now).what;
+    };
+    CHECK(feed_one(blue_packet(0x11, 101 * 16), 10) == Received::SensorBlue);
+    CHECK(!m.field(kAussen, 10).has);
+    CHECK(feed_one(hex(kBluePacket), 11) == Received::SensorBlue && near(m.field(kAussen, 11).value, 24.9375f));
+    feed_one(blue_packet(0x11, 101 * 16), 12);
+    CHECK(near(m.field(kAussen, 12).value, 24.9375f));
+    // Unbekannte Kennung: nur einmal je Gerät gemeldet, nicht angezeigt.
+    Model unknown;
+    const Bytes strange = blue_packet(0x12);
+    CHECK(unknown.receive(kBlue, strange.data(), strange.size(), -50, 1).what == Received::UnknownSensorBlue);
+    CHECK(unknown.receive(kBlue, strange.data(), strange.size(), -50, 2).what == Received::Ignored);
+    CHECK(unknown.find(kBlue) == nullptr);
+    // Die übrigen Geräte des Testmodus werden wie bisher erkannt.
+    Model all;
+    int count[12] = {};
+    for (const sim::Packet &p : sim::packets(1)) {
+        ++count[all.receive(p.mac, p.data.data(), p.data.size(), p.rssi, 1).what];
+    }
+    CHECK(count[Received::Ruuvi] == 2 && count[Received::SensorBlue] == 1 && count[Received::Shunt] == 1);
+    CHECK(count[Received::Water] == 2 && count[Received::Battery] == 2 && count[Received::Mopeka] == 1);
+}
+
+void test_sensorblue_settings()
+{
+    Settings s;
+    s.assign_thermo(kInnen, kWarm);
+    s.assign_thermo(kAussen, kBlue, ThermoType::SensorBlue);
+    uint8_t blob[kSettingsBytes];
+    settings_save(s, blob);
+    Settings loaded;
+    CHECK(settings_load(blob, sizeof(blob), loaded));
+    CHECK(loaded.innen_mac == kWarm && loaded.thermo_type(kInnen) == ThermoType::Ruuvi);
+    CHECK(loaded.aussen_mac == kBlue && loaded.thermo_type(kAussen) == ThermoType::SensorBlue);
+    CHECK(!settings_load(blob, sizeof(blob) - 1, loaded));
+    blob[sizeof(blob) - 1] = 7;  // unbekannte Bauart
+    CHECK(settings_load(blob, sizeof(blob), loaded) && loaded.aussen_type == ThermoType::Ruuvi);
+    // Umhängen nimmt die Bauart mit, Löschen vergisst sie.
+    const uint8_t inside = s.generation[kInnen], outside = s.generation[kAussen];
+    s.assign_thermo(kInnen, kBlue, ThermoType::SensorBlue);
+    CHECK(s.innen_type == ThermoType::SensorBlue && !s.aussen_used && s.aussen_type == ThermoType::Ruuvi);
+    CHECK(s.generation[kInnen] == inside + 1 && s.generation[kAussen] == outside + 1);
+    s.remove_thermo(kInnen);
+    CHECK(s.innen == InnenSource::None && s.innen_type == ThermoType::Ruuvi);
+    s.assign_thermo(kAussen, kBlue, ThermoType::SensorBlue);
+    s.remove_thermo(kAussen);
+    CHECK(!s.aussen_used && s.aussen_type == ThermoType::Ruuvi);
+}
+
+// Nach dem Schlafen ohne Empfang: Name und letzte Werte bleiben.
+void test_sensorblue_after_sleep()
+{
+    Rig r;
+    r.app.model.settings.assign_thermo(kInnen, kWarm);
+    r.app.model.settings.assign_thermo(kAussen, kBlue, ThermoType::SensorBlue);
+    const Bytes data = hex(kBluePacket);
+    r.app.model.receive(kBlue, data.data(), data.size(), -50, r.now);
+    SensorMemory memory[kRemembered];
+    ShuntState shunt{};
+    r.app.model.remember(memory, shunt);
+    Rig woken;
+    woken.app.model.settings = r.app.model.settings;
+    woken.app.model.recall(memory, shunt);
+    const ThermoView view = woken.app.thermo_view(kAussen, r.now + 60, 3600);
+    CHECK(view.sensor == "SensorBlue 2233" && view.value == "24,9" && view.humidity == "58 %");
+    CHECK(view.battery == "3,13 V");
+    CHECK(woken.app.model.find(kBlue)->type == ThermoType::SensorBlue);
+    // Auch ganz ohne gemerkte Werte stimmt der Name.
+    Rig cold;
+    cold.app.model.settings = r.app.model.settings;
+    CHECK(cold.app.thermo_view(kAussen, r.now, 3600).sensor == "SensorBlue 2233");
+    CHECK(cold.app.thermo_view(kInnen, r.now, 3600).sensor == "Ruuvi 4C1E");
+    // Warteregel wie beim Ruuvi.
+    Model m;
+    m.settings.assign_thermo(kAussen, kBlue, ThermoType::SensorBlue);
+    wait_rule(m, kSrcAussen, kBlue, blue_packet(0x11, 101 * 16), hex(kBluePacket));
+}
+
+// Zuordnen über die Liste und löschen.
+void test_sensorblue_pages()
+{
+    Rig r;
+    r.settings_page();
+    CHECK(r.row(1) == Page::Aussen && r.second() == Page::AussenList);
+    const Bytes data = hex(kBluePacket);
+    r.app.model.receive(kBlue, data.data(), data.size(), -50, r.now);
+    r.wait(3);
+    CHECK(r.app.list().rows.size() == 1 && r.app.list().rows[0].title == "SensorBlue 2233");
+    CHECK(r.tap(240, 294) == Page::Aussen && r.app.take_save_request());
+    CHECK(r.app.model.settings.aussen_mac == kBlue);
+    CHECK(r.app.model.settings.aussen_type == ThermoType::SensorBlue);
+    CHECK(r.app.settings_view().rows[1] == "2233");
+    CHECK(r.second() == Page::AussenDelete && r.first() == Page::Aussen && !r.app.model.settings.aussen_used);
+
+    // Löschseite: ab x = 24, mit Abstand zu "Innen" bzw. "Außen" daneben.
+    const Font &font = font_get(600, 30);
+    for (const char *name : {"SensorBlue 2233", "SensorBlue AAAA", "SensorBlue DDDD"}) {
+        const int width = text_width(font, name);
+        const int left = std::max(109, 24 + width / 2) - width / 2;
+        CHECK(left >= 24);
+        for (const char *target : {"Innen", "Außen"}) CHECK(left + width + 24 < 381 - text_width(font, target) / 2);
+    }
+}
+
+// Bytes, wie v0.8.0 sie gespeichert hat (mit dem Code vom Tag erzeugt, alle
+// Adressen erfunden).
+void test_settings_from_v080()
+{
+    const uint8_t v080[] = {
+        0x04, 0x01, 0x02, 0x00, 0x00, 0x00, 0x8f, 0x21, 0x0b, 0x01, 0x02, 0x00, 0x00, 0x00, 0x3c, 0xa7,
+        0x05, 0x02, 0x02, 0x00, 0x00, 0x00, 0x4c, 0x1e, 0x2d, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01,
+        0x01, 0x02, 0x00, 0x00, 0x00, 0xb7, 0x2a, 0x01, 0x02, 0x00, 0x00, 0x00, 0x7d, 0x30, 0x01, 0x01,
+        0x02, 0x00, 0x00, 0x00, 0x1a, 0x2b, 0x53, 0x53, 0x42, 0x54, 0x31, 0x41, 0x32, 0x42, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x1a, 0x2b, 0x5c, 0x00, 0x03, 0x00,
+        0x00, 0x28, 0x00, 0xf4, 0x01, 0xb0, 0x04, 0xe8, 0x03, 0xc4, 0x09, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x02, 0x00, 0x00, 0x00, 0x4e, 0x91, 0x01,
+        0x01, 0x02, 0x00, 0x00, 0x00, 0x4f, 0x07,
+    };
+    static_assert(sizeof(v080) == kSettingsV4Bytes);
+    Settings s;
+    CHECK(settings_load(v080, sizeof(v080), s));
+    CHECK(s.used[kSlot1] && s.mac[kSlot1] == kGas && s.size[kSlot1] == 11);
+    CHECK(s.used[kSlot2] && s.mac[kSlot2] == (Mac{2, 0, 0, 0, 0x3C, 0xA7}) && s.size[kSlot2] == 5);
+    CHECK(s.innen == InnenSource::Funk && s.innen_mac == kWarm && s.innen_type == ThermoType::Ruuvi);
+    CHECK(s.aussen_used && s.aussen_mac == kCold && s.aussen_type == ThermoType::Ruuvi);
+    CHECK(s.shunt_used && s.shunt_mac == kShunt && s.interval_min == 45);
+    const Mac water{2, 0, 0, 0, 0x1A, 0x2B};
+    CHECK(s.water_used && s.water_type == 1 && s.water_mac == water && s.calib_mac == water);
+    CHECK(std::string(s.water_name.data()) == "SSBT1A2B" && s.tank_l == 92);
+    CHECK(s.calibration.count == 3 && s.calibration.point[0].raw == 40 && s.calibration.point[1].promille == 500 &&
+          s.calibration.point[1].raw == 1200 && s.calibration.point[2].raw == 2500);
+    CHECK(s.battery_used[0] && s.battery_used[1] && s.battery_type[0] == 0 && s.battery_type[1] == 1);
+    CHECK(s.battery_mac[0] == (Mac{2, 0, 0, 0, 0x4E, 0x91}) && s.battery_mac[1] == (Mac{2, 0, 0, 0, 0x4F, 0x07}));
+    for (int field = 0; field < kFieldCount; ++field) CHECK(s.generation[field] == 1);
+    // Neu gespeichert: dieselben Bytes bis auf die Version, dahinter zweimal Ruuvi.
+    uint8_t blob[kSettingsBytes];
+    settings_save(s, blob);
+    CHECK(blob[0] == 5 && std::memcmp(blob + 1, v080 + 1, sizeof(v080) - 1) == 0);
+    CHECK(blob[kSettingsV4Bytes] == 0 && blob[kSettingsV4Bytes + 1] == 0);
+}
+
 }  // namespace
 
 void test_radio()
 {
     test_version_label();
+    test_sensorblue_decoder();
+    test_sensorblue_settings();
+    test_sensorblue_after_sleep();
+    test_sensorblue_pages();
+    test_settings_from_v080();
     test_ruuvi_vectors();
     test_victron_vectors();
     test_values_and_aux_modes();

@@ -18,8 +18,8 @@ struct Packet {
     int rssi;
 };
 
-// Ein Mopeka Standard, zwei Ruuvis (21 und 3 Grad), ein SmartShunt, ein
-// SuperSense und zwei SX100; counter wie beim Gerät.
+// Ein Mopeka Standard, zwei Ruuvis (21 und 3 Grad), ein SensorBlue (12,5
+// Grad), ein SmartShunt, ein SuperSense und zwei SX100; counter wie beim Gerät.
 std::vector<Packet> packets(uint16_t counter);
 
 }  // namespace sim
