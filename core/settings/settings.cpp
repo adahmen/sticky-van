@@ -23,7 +23,11 @@ int Settings::slot_of(const Mac &address) const
 void Settings::assign(int slot, const Mac &address, int size_kg)
 {
     const int old = slot_of(address);
+    // Derselbe Sensor behält seine Bauart.
+    const mopeka::Family family = old != kNoSlot ? gas_family[old] : mopeka::Family::Pro;
+    const uint8_t model = old != kNoSlot ? gas_model[old] : 0;
     if (old != kNoSlot && old != slot) {
+        set_gas_model(old, mopeka::Family::Pro, 0);
         used[old] = false;
         ++generation[gas_field(old)];
     }
@@ -31,6 +35,7 @@ void Settings::assign(int slot, const Mac &address, int size_kg)
     used[slot] = true;
     mac[slot] = address;
     size[slot] = static_cast<uint8_t>(size_kg);
+    set_gas_model(slot, family, model);
 }
 
 void Settings::remove(int slot)
@@ -38,6 +43,7 @@ void Settings::remove(int slot)
     if (used[slot]) ++generation[gas_field(slot)];
     used[slot] = false;
     mac[slot] = {};
+    set_gas_model(slot, mopeka::Family::Pro, 0);
 }
 
 void Settings::set_innen(InnenSource source)
@@ -201,7 +207,8 @@ std::string Settings::gas_label(int slot) const
 // ab Version 3 dahinter Außen und SmartShunt (je belegt, MAC); ab Version 4
 // Wasser (belegt, Adresstyp, MAC, Name), MAC des Abgleichs, Tankgröße, Punkte
 // (Anzahl, 6 x Promille und Rohwert) und je Supervolt (belegt, Adresstyp, MAC);
-// ab Version 5 die Bauart der Thermometer innen und außen.
+// ab Version 5 die Bauart der Thermometer innen und außen und je Gasplatz
+// Familie und Modell des Mopeka.
 void settings_save(const Settings &s, uint8_t (&out)[kSettingsBytes])
 {
     out[0] = kVersion;
@@ -249,6 +256,10 @@ void settings_save(const Settings &s, uint8_t (&out)[kSettingsBytes])
     }
     *p++ = static_cast<uint8_t>(s.innen_type);
     *p++ = static_cast<uint8_t>(s.aussen_type);
+    for (int i = 0; i < kSlotCount; ++i) {
+        *p++ = static_cast<uint8_t>(s.gas_family[i]);
+        *p++ = s.gas_model[i];
+    }
 }
 
 namespace {
@@ -351,6 +362,11 @@ bool settings_load(const uint8_t *data, size_t length, Settings &out)
         };
         if (out.uses_thermo(kInnen)) out.innen_type = type(data[kSettingsV4Bytes]);
         if (out.uses_thermo(kAussen)) out.aussen_type = type(data[kSettingsV4Bytes + 1]);
+        for (int i = 0; i < kSlotCount; ++i) {
+            const uint8_t *gas = data + kSettingsV4Bytes + 2 + 2 * i;
+            if (!out.used[i] || gas[0] > static_cast<uint8_t>(mopeka::Family::Standard)) continue;
+            out.set_gas_model(i, static_cast<mopeka::Family>(gas[0]), gas[1]);
+        }
     }
     return true;
 }

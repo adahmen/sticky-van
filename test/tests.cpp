@@ -603,6 +603,7 @@ void go_to(Rig &r, Page page)
 {
     r.app.model.settings.assign(kSlot1, kA, 11);
     r.app.model.on_reading(kA, reading(175), -50, 0);
+    r.app.take_save_request();  // einmal für die gelernte Bauart
     r.poll(10);
     if (page == Page::Overview) return;
     r.app.tap(340, 760, 11);

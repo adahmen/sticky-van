@@ -309,32 +309,6 @@ void fitted_centered(Canvas &c, int cx, int top, int line, int max_width, const 
 
 }  // namespace
 
-std::string short_id(const Mac &mac)
-{
-    char name[8];
-    std::snprintf(name, sizeof(name), "%02X%02X", mac[4], mac[5]);
-    return name;
-}
-
-std::string sensor_name(const Mac &mac, mopeka::Family family, uint8_t model)
-{
-    const std::string kind = mopeka::model_name(family, model);
-    return "Mopeka " + (kind.empty() ? "" : kind + " ") + short_id(mac);
-}
-
-std::string sensor_label(const Mac &mac, mopeka::Family family, uint8_t model)
-{
-    const std::string kind = mopeka::model_name(family, model);
-    return (kind.empty() ? std::string("Mopeka") : kind) + " " + short_id(mac);
-}
-std::string ruuvi_name(const Mac &mac) { return "Ruuvi " + short_id(mac); }
-std::string thermo_name(ThermoType type, const Mac &mac)
-{
-    // Die Marke lässt sich aus dem Funk nicht erkennen.
-    return type == ThermoType::SensorBlue ? "SensorBlue " + short_id(mac) : ruuvi_name(mac);
-}
-std::string shunt_name(const Mac &mac) { return "SmartShunt " + short_id(mac); }
-std::string battery_name(const Mac &mac) { return "SX100 …" + short_id(mac); }
 std::string supervolt_title(int slot) { return "Supervolt " + std::to_string(slot + 1); }
 
 const char *signal_word(int bars) { return bars >= 3 ? "gut" : bars == 2 ? "mittel" : "schwach"; }
@@ -466,6 +440,18 @@ void draw_overview(Canvas &c, const OverviewView &v, Hits &hits)
     hits.push_back({214, 724, 266, 76, Action::OpenSettings, 0, {}});
 }
 
+namespace {
+
+constexpr const char *kSettingsLabels[] = {"Innen", "Außen", "Wasser", "Gas 1", "Gas 2", "Batterien", "Uhr"};
+constexpr int kSettingsValueRight = 426, kSettingsGap = 16;
+
+}  // namespace
+
+int settings_value_width(int row)
+{
+    return kSettingsValueRight - 24 - width(600, 30, kSettingsLabels[row]) - kSettingsGap;
+}
+
 void draw_settings(Canvas &c, const SettingsView &v, Hits &hits)
 {
     c.antialias = false;  // reine Schwarz/Weiß-Seite für den Teil-Refresh
@@ -489,15 +475,15 @@ void draw_settings(Canvas &c, const SettingsView &v, Hits &hits)
     rule(c, 312);
 
     text(c, 24, 329, 34, 700, 30, "Sensoren und Uhr");
-    const char *labels[] = {"Innen", "Außen", "Wasser", "Gas 1", "Gas 2", "Batterien", "Uhr"};
     const int fields[] = {kInnen, kAussen, kWasser, kGas1, kGas2, kAufbau};
     for (int i = 0; i < 7; ++i) {
         const int top = 363 + i * 60;
-        text(c, 24, top + 11, 36, 600, 30, labels[i]);
+        text(c, 24, top + 11, 36, 600, 30, kSettingsLabels[i]);
         const bool clock = i == 6;
-        const std::string &value = clock ? v.clock : v.rows[i];
+        const std::string value = clock ? v.clock
+            : fit_label(font_get(600, 30), v.rows[i].label, v.rows[i].suffix, settings_value_width(i));
         const bool set = !value.empty();
-        right(c, 426, top + 11, 36, set ? 600 : 500, 30,
+        right(c, kSettingsValueRight, top + 11, 36, set ? 600 : 500, 30,
               set ? value : clock ? "nicht gestellt" : "nicht konfiguriert");
         c.stroke(Path(440, top + 15).to(2, 3).to(13, 14).to(2, 25).points, 5, kBlack);
         if (i < 6) c.rect(24, top + 58, 432, 2, kBlack);
@@ -540,6 +526,14 @@ void delete_footer(Canvas &c, Hits &hits, const char *const (&lines)[3])
     button(c, 24, 692, 432, 88, "Abbrechen", false);
     hits.push_back({24, 590, 432, 88, Action::Delete, 0, {}});
     hits.push_back({24, 692, 432, 88, Action::Cancel, 0, {}});
+}
+
+// Name unter dem linken Symbol der Löschseite: ein langer rückt nach rechts bis
+// zum Rand und wird erst dann gekürzt.
+void under_symbol(Canvas &c, const std::string &name)
+{
+    const std::string fitted = fit_text(font_get(600, 30), name, 280);
+    centered(c, std::max(109, 24 + width(600, 30, fitted) / 2), 343, 34, 600, 30, fitted);
 }
 
 // Flasche in Originalgröße der Vorlage, unten bündig mit der 11-kg-Flasche bei top.
@@ -857,8 +851,7 @@ void draw_thermo_delete(Canvas &c, int field, const std::string &sensor, Hits &h
     header(c, hits, "Löschen?");
     rule(c, 124);
     radio_symbol(c, 49, 185);
-    // Unter dem Symbol; ein langer Name rückt nach rechts bis zum Rand.
-    centered(c, std::max(109, 24 + width(600, 30, sensor) / 2), 343, 34, 600, 30, sensor);
+    under_symbol(c, sensor);
     thermometer(c, 341, 157, kBlack);
     centered(c, 381, 343, 34, 600, 30, name);
     const std::string first = name + " zeigt danach keine";
@@ -1053,7 +1046,7 @@ void draw_shunt_delete(Canvas &c, const Mac &mac, bool with_batteries, Hits &hit
     header(c, hits, "Löschen?");
     rule(c, 124);
     shunt_symbol(c, 53, 216);
-    centered(c, 109, 343, 34, 600, 30, short_id(mac));
+    under_symbol(c, shunt_name(mac));
     battery(c, 331, 216, -1, 1, kBlack);
     centered(c, 381, 343, 34, 600, 30, "Batterien");
     if (with_batteries) {
@@ -1223,7 +1216,7 @@ void draw_water_delete(Canvas &c, const std::string &name, Hits &hits)
     // Sensor → Tank
     c.stroke(rounded_path(53, 232, 112, 40, 12).points, 6, kBlack, true);
     c.circle(109, 252, 8, kBlack);
-    centered(c, 109, 343, 34, 600, 30, name);
+    under_symbol(c, name);
     tank_symbol(c, 306, 222, -1, 150.0f / 250);
     centered(c, 381, 343, 34, 600, 30, "Wasser");
     delete_footer(c, hits, {"Wasser zeigt danach keinen", "Füllstand mehr. Der bisherige",

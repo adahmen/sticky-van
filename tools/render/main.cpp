@@ -154,9 +154,15 @@ int main(int argc, char **argv)
     const std::string version = version_label("v0.9.0");
     SettingsView settings;
     settings.version = version;
-    settings.rows[0] = "Sticky";
-    settings.rows[3] = "8F21 · 11 kg";
-    settings.rows[4] = "3CA7 · 5 kg";
+    // Alle IDs sind erfunden.
+    const Mac gas_one{2, 0, 0, 0, 0x8F, 0x21}, gas_two{2, 0, 0, 0, 0x3C, 0xA7}, inside{2, 0, 0, 0, 0x4C, 0x1E},
+        outside{2, 0, 0, 0, 0x22, 0x33}, shunt_mac{2, 0, 0, 0, 0x7D, 0x30}, water_mac{2, 0, 0, 0, 0x1A, 0x2B};
+    const auto gas = [](const Mac &mac, mopeka::Family family, uint8_t model, int kg) {
+        return SettingsView::Row{mopeka_label(mac, family, model), " · " + std::to_string(kg) + " kg"};
+    };
+    settings.rows[0].label = {"", "Sticky"};
+    settings.rows[3] = gas(gas_one, mopeka::Family::Pro, 0x03, 11);
+    settings.rows[4] = gas(gas_two, mopeka::Family::Pro, 0x08, 5);
     settings.clock = "14:32";
     page("einstellungen", [&] { draw_settings(canvas, settings, hits); });
     for (int minutes : {5, 120}) {
@@ -416,9 +422,26 @@ int main(int argc, char **argv)
     page("wasser-laden", [&] { draw_tank_portal(canvas, "Sticky-Van-7K3M", "BEISPJEK42", hits); });
     SettingsView with_water;
     with_water.version = version;
-    with_water.rows[2] = "SSBT1A2B";
-    with_water.rows[5] = "2 Supervolt";
-    page("sonder-einstellungen-wasser", [&] { draw_settings(canvas, with_water, hits); });
+    with_water.rows[2].label = water_label("SSBT1A2B", water_mac);
+    with_water.rows[3] = gas(gas_one, mopeka::Family::Standard, 0x02, 11);
+    with_water.rows[4] = gas(gas_two, mopeka::Family::Pro, 0x03, 5);
+    page("einstellungen-supersense", [&] { draw_settings(canvas, with_water, hits); });
+    SettingsView supervolt = with_water;
+    supervolt.rows[5].label = {"SX100", "4E91, 4F07"};
+    page("einstellungen-supervolt", [&] { draw_settings(canvas, supervolt, hits); });
+    SettingsView with_shunt = with_water;
+    with_shunt.rows[0].label = thermo_label(ThermoType::Ruuvi, inside);
+    with_shunt.rows[1].label = thermo_label(ThermoType::SensorBlue, outside);
+    with_shunt.rows[5].label = shunt_label(shunt_mac);
+    page("einstellungen-smartshunt", [&] { draw_settings(canvas, with_shunt, hits); });
+    SettingsView longest = with_shunt;
+    longest.rows[2].label = water_label("WWWWWWWWWWWWWWW", water_mac);
+    longest.rows[3] = gas(gas_one, mopeka::Family::Pro, 0x0A, 11);
+    page("sonder-einstellungen-gekuerzt", [&] { draw_settings(canvas, longest, hits); });
+    page("supersense-ohne-name-loeschen",
+         [&] { draw_water_delete(canvas, water_sensor_name("", water_mac), hits); });
+    page("supersense-ohne-name-verbinden",
+         [&] { draw_water_connect(canvas, water_sensor_name("", water_mac), hits); });
     OverviewView testing = overview;
     testing.test = true;
     draw("sonder-testmodus", testing);
@@ -427,11 +450,11 @@ int main(int argc, char **argv)
     draw("sonder-starter-nicht-konfiguriert", no_starter);
     SettingsView all;
     all.version = version_label("v10.20.30-dirty");
-    all.rows[0] = "4C1E";
-    all.rows[1] = "B72A";
-    all.rows[3] = "8F21 · 11 kg";
-    all.rows[4] = "3CA7 · 5 kg";
-    all.rows[5] = "7D30";
+    all.rows[0].label = thermo_label(ThermoType::Ruuvi, inside);
+    all.rows[1].label = thermo_label(ThermoType::Ruuvi, {2, 0, 0, 0, 0xB7, 0x2A});
+    all.rows[3] = gas(gas_one, mopeka::Family::Standard, 0x46, 11);
+    all.rows[4] = gas(gas_two, mopeka::Family::Pro, 0x03, 5);
+    all.rows[5].label = shunt_label(shunt_mac);
     page("sonder-einstellungen-voll", [&] { draw_settings(canvas, all, hits); });
 
     // Sonderfälle

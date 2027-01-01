@@ -114,6 +114,8 @@ public:
     victron::Key key{};
     ShuntState shunt{};
     LinkValues link{};
+    // Die Einstellungen haben etwas gelernt und müssen gespeichert werden.
+    bool learned = false;
 
     // Der eine Eingang für echte und vorgespielte Werbepakete.
     Received receive(const Mac &mac, const uint8_t *data, size_t length, int rssi, uint32_t now_s,

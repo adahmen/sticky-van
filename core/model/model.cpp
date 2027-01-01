@@ -40,6 +40,12 @@ void Model::on_reading(const Mac &mac, const mopeka::Reading &r, int rssi, uint3
     Sensor &target = heard(*slot, rssi, now_s);
     target.family = r.family;
     target.model = r.model;
+    // Die Bauart eines zugeordneten Sensors, einmal: für den Namen ohne Empfang.
+    const int assigned = settings.slot_of(mac);
+    if (assigned != kNoSlot && settings.gas_model[assigned] == 0) {
+        settings.set_gas_model(assigned, r.family, r.model);
+        learned = true;
+    }
     target.battery_percent = r.battery_percent;
     if (scanning && scan_kind == Kind::Mopeka) target.button_latched |= r.button;
     // Eine einzelne schlechte Messung lässt den letzten gültigen Wert stehen.

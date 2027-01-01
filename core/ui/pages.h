@@ -9,6 +9,7 @@
 #include "../settings/zone.h"
 #include "../decoder/mopeka.h"
 #include "canvas.h"
+#include "sensor_name.h"
 
 enum class Action {
     Back, OpenSettings, OpenSensor, OpenHistory,  // arg: Feld
@@ -53,7 +54,11 @@ struct OverviewView {
 struct SettingsView {
     std::string version;  // "sticky-van v0.9.0", zweite Zeile der Kopfzeile
     int interval_min = kIntervalDefault;
-    std::string rows[6];  // Zuordnung, leer: nicht konfiguriert
+    struct Row {
+        SensorLabel label;  // leer: nicht konfiguriert
+        std::string suffix;  // " · 11 kg"
+        std::string full() const { return label.full() + suffix; }
+    } rows[6];  // Innen, Außen, Wasser, Gas 1, Gas 2, Batterien
     std::string clock;    // "14:32", leer: nicht gestellt
 };
 
@@ -174,20 +179,12 @@ struct HistoryView {
 constexpr int kRowsPerPage = 3;
 constexpr uint32_t kRangeS[] = {86400, 7 * 86400, 30 * 86400};
 
-std::string short_id(const Mac &mac);     // "8F21"
-// Mit Bauart "Mopeka Pro 8F21", solange sie unbekannt ist "Mopeka 8F21".
-std::string sensor_name(const Mac &mac, mopeka::Family family = mopeka::Family::Pro, uint8_t model = 0);
-// In der Liste ohne "Mopeka": "Pro 8F21".
-std::string sensor_label(const Mac &mac, mopeka::Family family, uint8_t model);
-std::string ruuvi_name(const Mac &mac);   // "Ruuvi 4C1E"
-// "Ruuvi 4C1E" bzw. "SensorBlue 2233".
-std::string thermo_name(ThermoType type, const Mac &mac);
-std::string shunt_name(const Mac &mac);   // "SmartShunt 7D30"
-std::string battery_name(const Mac &mac);    // "SX100 …4E91"
 std::string supervolt_title(int slot);       // "Supervolt 1"
 std::string list_footer(const ListView &view);
 const char *signal_word(int bars);  // "gut", "mittel", "schwach"
 std::string decimal_text(float value, int decimals);  // mit Komma
+// Breite für den Wert in Zeile row (0..5) der Einstellungen, Schrift 600/30.
+int settings_value_width(int row);
 
 // Logo, Titel, Statussymbol und Akkusymbol (auch für Tests).
 void draw_header_bar(Canvas &canvas, const OverviewView &view);

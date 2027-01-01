@@ -159,15 +159,25 @@ SettingsView App::settings_view() const
     v.version = version_label(version);
     v.interval_min = s.interval_min;
     v.clock = clock_now();
-    if (s.innen == InnenSource::Sticky) v.rows[0] = "Sticky";
-    if (s.innen == InnenSource::Funk) v.rows[0] = short_id(s.innen_mac);
-    if (s.aussen_used) v.rows[1] = short_id(s.aussen_mac);
-    if (s.water_used) v.rows[2] = s.water_name[0] ? s.water_name.data() : short_id(s.water_mac);
-    if (s.shunt_used) v.rows[5] = short_id(s.shunt_mac);
-    else if (s.battery_count() > 0) v.rows[5] = std::to_string(s.battery_count()) + " Supervolt";
+    if (s.innen == InnenSource::Sticky) v.rows[0].label = {"", "Sticky"};
+    if (s.innen == InnenSource::Funk) v.rows[0].label = thermo_label(s.innen_type, s.innen_mac);
+    if (s.aussen_used) v.rows[1].label = thermo_label(s.aussen_type, s.aussen_mac);
+    if (s.water_used) v.rows[2].label = water_label(s.water_name.data(), s.water_mac);
+    if (s.shunt_used) {
+        v.rows[5].label = shunt_label(s.shunt_mac);
+    } else {
+        std::string ids;
+        for (int slot = 0; slot < kBatteries; ++slot) {
+            if (!s.battery_used[slot]) continue;
+            const SensorLabel battery = battery_label(s.battery_mac[slot]);
+            ids += (ids.empty() ? "" : ", ") + battery.id;
+            v.rows[5].label = {battery.type, ids};
+        }
+    }
     for (int slot = 0; slot < kSlotCount; ++slot) {
         if (!s.used[slot]) continue;
-        v.rows[3 + slot] = short_id(s.mac[slot]) + " · " + std::to_string(s.size[slot]) + " kg";
+        v.rows[3 + slot] = {mopeka_label(s.mac[slot], s.gas_family[slot], s.gas_model[slot]),
+                            " · " + std::to_string(s.size[slot]) + " kg"};
     }
     return v;
 }
@@ -175,7 +185,11 @@ SettingsView App::settings_view() const
 std::string App::sensor_title(const Mac &mac) const
 {
     const Sensor *s = model.find(mac);
-    return s != nullptr ? sensor_name(mac, s->family, s->model) : sensor_name(mac);
+    if (s != nullptr && s->model != 0) return sensor_name(mac, s->family, s->model);
+    // Noch nicht wieder empfangen: die gespeicherte Bauart.
+    const int slot = model.settings.slot_of(mac);
+    if (slot == kNoSlot) return sensor_name(mac);
+    return sensor_name(mac, model.settings.gas_family[slot], model.settings.gas_model[slot]);
 }
 
 DetailView App::detail(uint32_t now_s, int clock_s) const
@@ -424,7 +438,7 @@ void App::collect_rows(uint32_t now_s)
                              bars, false, s->type});
         } else if (kind == Kind::Water) {
             const bool own = settings.water_used && settings.water_mac == s->mac;
-            rows_.push_back({s->mac, own, s->name[0] ? s->name.data() : "SuperSense " + short_id(s->mac),
+            rows_.push_back({s->mac, own, water_sensor_name(s->name.data(), s->mac),
                              own ? "Zugeordnet" : "Nicht zugeordnet", signal_word(bars), bars});
         } else if (kind == Kind::Battery) {
             const int owner = settings.battery_slot(s->mac);
@@ -570,7 +584,7 @@ WaterView App::water_view(uint32_t now_s, int clock_s) const
     const Settings &s = model.settings;
     v.tank_l = s.tank_l;
     if (!s.water_used) return v;
-    v.sensor = s.water_name[0] ? s.water_name.data() : short_id(s.water_mac);
+    v.sensor = water_sensor_name(s.water_name.data(), s.water_mac);
     uint16_t raw = 0;
     if (model.water_raw(now_s, raw)) {
         const float promille = tank::promille(s.calibration, raw);
@@ -973,6 +987,9 @@ void App::tap(int x, int y, uint32_t now_s)
         case Action::Assign: {
             const int old = settings.slot_of(chosen_);
             settings.assign(slot_, chosen_, chosen_size_);
+            if (const Sensor *s = model.find(chosen_); s != nullptr && s->model != 0) {
+                settings.set_gas_model(slot_, s->family, s->model);
+            }
             assigned({gas_field(slot_)});
             if (old != kNoSlot) assigned({gas_field(old)});
             open(Page::Gas);
@@ -1136,8 +1153,9 @@ bool App::overview_changed(uint32_t now_s, int clock_s) const
 
 bool App::take_save_request()
 {
-    const bool result = save_ && !sim();  // im Testmodus wird nichts gespeichert
+    const bool result = (save_ || model.learned) && !sim();  // im Testmodus wird nichts gespeichert
     save_ = false;
+    model.learned = false;
     return result;
 }
 
@@ -1293,13 +1311,14 @@ DrawMode App::poll(Canvas &canvas, uint32_t now_s, int clock_s)
         else draw_water_empty(canvas, hits_);
         break;
     case Page::WaterConnect:
-        draw_water_connect(canvas, chosen_name_[0] ? chosen_name_.data() : short_id(chosen_), hits_);
+        draw_water_connect(canvas, water_sensor_name(chosen_name_.data(), chosen_), hits_);
         break;
     case Page::WaterFail:
         draw_water_fail(canvas, no_value_, hits_);
         break;
     case Page::WaterDelete:
-        draw_water_delete(canvas, model.settings.water_name.data(), hits_);
+        draw_water_delete(canvas, water_sensor_name(model.settings.water_name.data(), model.settings.water_mac),
+                          hits_);
         break;
     case Page::Calib:
         draw_calibration(canvas, calibration_view(), hits_);

@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <string>
 
+#include "../decoder/mopeka.h"
 #include "../tank/calibration.h"
 #include "fields.h"
 
@@ -30,6 +31,9 @@ struct Settings {
     bool used[kSlotCount] = {};
     Mac mac[kSlotCount] = {};
     uint8_t size[kSlotCount] = {11, 5};  // kg; bleibt beim Löschen erhalten
+    // Bauart des Mopeka je Platz, Modell 0: noch unbekannt.
+    mopeka::Family gas_family[kSlotCount] = {};
+    uint8_t gas_model[kSlotCount] = {};
     InnenSource innen = InnenSource::None;
     Mac innen_mac{};  // bei InnenSource::Funk
     ThermoType innen_type = ThermoType::Ruuvi;
@@ -57,6 +61,11 @@ struct Settings {
     int slot_of(const Mac &address) const;
     // Ordnet zu; eine frühere Zuordnung desselben Sensors entfällt.
     void assign(int slot, const Mac &address, int size_kg);
+    void set_gas_model(int slot, mopeka::Family family, uint8_t model)
+    {
+        gas_family[slot] = family;
+        gas_model[slot] = model;
+    }
     // Löscht die Zuordnung dieses Platzes; der andere bleibt.
     void remove(int slot);
     // Sticky oder keine Zuordnung; Funksensoren über assign_thermo().
@@ -94,7 +103,7 @@ struct Settings {
 
 std::string gas_name(int slot);  // "Gas 1"
 
-constexpr size_t kSettingsBytes = 121;
+constexpr size_t kSettingsBytes = 125;
 constexpr size_t kSettingsV4Bytes = 119;  // v0.6.0 bis v0.8.0
 constexpr size_t kSettingsV3Bytes = 46;  // v0.5.0
 constexpr size_t kSettingsV2Bytes = 32;  // v0.4.0

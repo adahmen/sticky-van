@@ -62,7 +62,11 @@ mit AI, an den Zuordnungen ändert sich dabei nichts.
 
 - **Aktualisierung alle:** mit "−5" und "+5" von 5 bis 120 Minuten, Vorgabe 30. Kürzer
   heißt: Der Akku ist schneller leer. Gespeichert wird beim Verlassen der Seite.
-- **Sensoren und Uhr:** Tippe eine Zeile an.
+- **Sensoren und Uhr:** Tippe eine Zeile an. Rechts steht, welcher Sensor zugeordnet
+  ist, mit Typ und den letzten vier Zeichen seiner Adresse, zum Beispiel "SensorBlue 2233"
+  oder "Pro 8F21 · 11 kg". Ein SuperSense steht mit dem Namen da, den er sendet. Reicht der
+  Platz nicht, wird gekürzt und mit "…" beendet. Kurz nach einem Update kann bei Gas noch
+  "Mopeka" stehen, bis der Sensor einmal empfangen wurde.
 - **Version:** Unter der Überschrift steht, welche Firmware läuft, zum Beispiel
   "sticky-van v0.9.0". Ein Plus dahinter ("v0.9.0+") heißt: ein Zwischenstand nach
   dieser Version, nicht veröffentlicht. "Eigenbau" heißt: Beim Bauen war keine Version

@@ -916,7 +916,7 @@ void test_sensorblue_settings()
     CHECK(loaded.innen_mac == kWarm && loaded.thermo_type(kInnen) == ThermoType::Ruuvi);
     CHECK(loaded.aussen_mac == kBlue && loaded.thermo_type(kAussen) == ThermoType::SensorBlue);
     CHECK(!settings_load(blob, sizeof(blob) - 1, loaded));
-    blob[sizeof(blob) - 1] = 7;  // unbekannte Bauart
+    blob[kSettingsV4Bytes + 1] = 7;  // unbekannte Bauart
     CHECK(settings_load(blob, sizeof(blob), loaded) && loaded.aussen_type == ThermoType::Ruuvi);
     // Umhängen nimmt die Bauart mit, Löschen vergisst sie.
     const uint8_t inside = s.generation[kInnen], outside = s.generation[kAussen];
@@ -972,7 +972,7 @@ void test_sensorblue_pages()
     CHECK(r.tap(240, 294) == Page::Aussen && r.app.take_save_request());
     CHECK(r.app.model.settings.aussen_mac == kBlue);
     CHECK(r.app.model.settings.aussen_type == ThermoType::SensorBlue);
-    CHECK(r.app.settings_view().rows[1] == "2233");
+    CHECK(r.app.settings_view().rows[1].full() == "SensorBlue 2233");
     CHECK(r.second() == Page::AussenDelete && r.first() == Page::Aussen && !r.app.model.settings.aussen_used);
 
     // Löschseite: ab x = 24, mit Abstand zu "Innen" bzw. "Außen" daneben.
@@ -987,19 +987,21 @@ void test_sensorblue_pages()
 
 // Bytes, wie v0.8.0 sie gespeichert hat (mit dem Code vom Tag erzeugt, alle
 // Adressen erfunden).
+const uint8_t kSaved080[] = {
+    0x04, 0x01, 0x02, 0x00, 0x00, 0x00, 0x8f, 0x21, 0x0b, 0x01, 0x02, 0x00, 0x00, 0x00, 0x3c, 0xa7,
+    0x05, 0x02, 0x02, 0x00, 0x00, 0x00, 0x4c, 0x1e, 0x2d, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01,
+    0x01, 0x02, 0x00, 0x00, 0x00, 0xb7, 0x2a, 0x01, 0x02, 0x00, 0x00, 0x00, 0x7d, 0x30, 0x01, 0x01,
+    0x02, 0x00, 0x00, 0x00, 0x1a, 0x2b, 0x53, 0x53, 0x42, 0x54, 0x31, 0x41, 0x32, 0x42, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x1a, 0x2b, 0x5c, 0x00, 0x03, 0x00,
+    0x00, 0x28, 0x00, 0xf4, 0x01, 0xb0, 0x04, 0xe8, 0x03, 0xc4, 0x09, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x02, 0x00, 0x00, 0x00, 0x4e, 0x91, 0x01,
+    0x01, 0x02, 0x00, 0x00, 0x00, 0x4f, 0x07,
+};
+
 void test_settings_from_v080()
 {
-    const uint8_t v080[] = {
-        0x04, 0x01, 0x02, 0x00, 0x00, 0x00, 0x8f, 0x21, 0x0b, 0x01, 0x02, 0x00, 0x00, 0x00, 0x3c, 0xa7,
-        0x05, 0x02, 0x02, 0x00, 0x00, 0x00, 0x4c, 0x1e, 0x2d, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01,
-        0x01, 0x02, 0x00, 0x00, 0x00, 0xb7, 0x2a, 0x01, 0x02, 0x00, 0x00, 0x00, 0x7d, 0x30, 0x01, 0x01,
-        0x02, 0x00, 0x00, 0x00, 0x1a, 0x2b, 0x53, 0x53, 0x42, 0x54, 0x31, 0x41, 0x32, 0x42, 0x00, 0x00,
-        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x1a, 0x2b, 0x5c, 0x00, 0x03, 0x00,
-        0x00, 0x28, 0x00, 0xf4, 0x01, 0xb0, 0x04, 0xe8, 0x03, 0xc4, 0x09, 0x00, 0x00, 0x00, 0x00, 0x00,
-        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x02, 0x00, 0x00, 0x00, 0x4e, 0x91, 0x01,
-        0x01, 0x02, 0x00, 0x00, 0x00, 0x4f, 0x07,
-    };
-    static_assert(sizeof(v080) == kSettingsV4Bytes);
+    static_assert(sizeof(kSaved080) == kSettingsV4Bytes);
+    const auto &v080 = kSaved080;
     Settings s;
     CHECK(settings_load(v080, sizeof(v080), s));
     CHECK(s.used[kSlot1] && s.mac[kSlot1] == kGas && s.size[kSlot1] == 11);
@@ -1019,7 +1021,200 @@ void test_settings_from_v080()
     uint8_t blob[kSettingsBytes];
     settings_save(s, blob);
     CHECK(blob[0] == 5 && std::memcmp(blob + 1, v080 + 1, sizeof(v080) - 1) == 0);
-    CHECK(blob[kSettingsV4Bytes] == 0 && blob[kSettingsV4Bytes + 1] == 0);
+    for (size_t i = kSettingsV4Bytes; i < sizeof(blob); ++i) CHECK(blob[i] == 0);
+}
+
+const uint8_t kPro = 0x03, kProPlus = 0x08;
+
+// Ein Mopeka-Pro-Paket mit gültiger Messung.
+Bytes mopeka_packet() { return advertisement(0x0059, hex("087043B6C3AABBCCFAE3")); }
+
+// Nach dem Update fehlt die Bauart: beim ersten Empfang lernen, einmal speichern.
+void test_mopeka_model_is_learned()
+{
+    Rig r;
+    r.app.model.settings.assign(kSlot1, kGas, 11);
+    CHECK(r.app.settings_view().rows[3].full() == "Mopeka 8F21 · 11 kg");
+    CHECK(!r.app.take_save_request());
+    const Bytes data = mopeka_packet();
+    const auto heard = [&](uint32_t now) { r.app.model.receive(kGas, data.data(), data.size(), -50, now); };
+    heard(r.now);
+    CHECK(r.app.settings_view().rows[3].full() == "Pro Plus 8F21 · 11 kg");
+    CHECK(r.app.take_save_request() && !r.app.take_save_request());
+    heard(r.now + 1);
+    heard(r.now + 2);
+    CHECK(!r.app.take_save_request());
+    CHECK(r.app.model.settings.gas_model[kSlot1] == kProPlus);
+
+    // Nach dem Neustart ohne Empfang: nur die gespeicherten Einstellungen.
+    uint8_t blob[kSettingsBytes];
+    settings_save(r.app.model.settings, blob);
+    Rig cold;
+    CHECK(settings_load(blob, sizeof(blob), cold.app.model.settings));
+    CHECK(cold.app.settings_view().rows[3].full() == "Pro Plus 8F21 · 11 kg");
+    CHECK(cold.app.sensor_title(kGas) == "Mopeka Pro Plus 8F21");
+    // Nach dem Schlafen ohne Empfang.
+    SensorMemory memory[kRemembered];
+    ShuntState shunt{};
+    r.app.model.remember(memory, shunt);
+    cold.app.model.recall(memory, shunt);
+    CHECK(cold.app.sensor_title(kGas) == "Mopeka Pro Plus 8F21");
+    CHECK(cold.app.settings_view().rows[3].full() == "Pro Plus 8F21 · 11 kg");
+    CHECK(!cold.app.take_save_request());
+}
+
+void test_mopeka_model_follows_sensor()
+{
+    Settings s;
+    s.assign(kSlot1, kGas, 11);
+    s.set_gas_model(kSlot1, mopeka::Family::Standard, kPro);
+    s.assign(kSlot1, kGas, 5);  // nur die Größe
+    CHECK(s.gas_family[kSlot1] == mopeka::Family::Standard && s.gas_model[kSlot1] == kPro);
+    s.assign(kSlot2, kGas, 5);  // umziehen
+    CHECK(s.gas_model[kSlot1] == 0 && s.gas_model[kSlot2] == kPro);
+    CHECK(s.gas_family[kSlot2] == mopeka::Family::Standard);
+    s.assign(kSlot2, kWarm, 5);  // anderer Sensor
+    CHECK(s.gas_model[kSlot2] == 0 && s.gas_family[kSlot2] == mopeka::Family::Pro);
+    s.set_gas_model(kSlot2, mopeka::Family::Pro, kPro);
+    s.remove(kSlot2);
+    CHECK(s.gas_model[kSlot2] == 0);
+
+    // Beim Zuordnen über die Liste steht die Bauart gleich mit drin.
+    Rig r;
+    r.settings_page();
+    r.row(3);
+    r.second();
+    const Bytes data = mopeka_packet();
+    r.app.model.receive(kGas, data.data(), data.size(), -50, r.now);
+    r.wait(3);
+    r.tap(240, 280);
+    CHECK(r.app.page() == Page::Size);
+    CHECK(r.tap(240, 630) == Page::Gas && r.app.take_save_request());
+    CHECK(r.app.model.settings.gas_model[kSlot1] == kProPlus);
+    r.app.model.receive(kGas, data.data(), data.size(), -50, r.now);
+    CHECK(!r.app.take_save_request());
+
+    // Im Testmodus wird nichts gelernt, was bleibt.
+    Rig test;
+    test.app.model.settings.assign(kSlot1, kGas, 11);
+    test.app.sim_start();
+    test.app.model.receive(kGas, data.data(), data.size(), -50, test.now);
+    CHECK(!test.app.take_save_request());
+    test.app.sim_stop();
+    CHECK(test.app.model.settings.gas_model[kSlot1] == 0 && !test.app.take_save_request());
+}
+
+// Das v0.8.0-Update mit dem echten Datensatz: alles bleibt, die Bauart wird
+// gelernt und genau einmal gespeichert.
+void test_learning_after_v080()
+{
+    Rig r;
+    CHECK(settings_load(kSaved080, sizeof(kSaved080), r.app.model.settings));
+    const Settings &s = r.app.model.settings;
+    CHECK(s.used[kSlot1] && s.mac[kSlot1] == kGas && s.gas_model[kSlot1] == 0 && s.gas_model[kSlot2] == 0);
+    CHECK(r.app.settings_view().rows[3].full() == "Mopeka 8F21 · 11 kg");
+    const Bytes data = mopeka_packet();
+    int saves = 0;
+    for (int i = 0; i < 5; ++i) {
+        r.app.model.receive(kGas, data.data(), data.size(), -50, r.now + i);
+        saves += r.app.take_save_request();
+    }
+    CHECK(saves == 1);
+    // Neustart ohne Empfang.
+    uint8_t blob[kSettingsBytes];
+    settings_save(s, blob);
+    CHECK(std::memcmp(blob + 1, kSaved080 + 1, sizeof(kSaved080) - 1) == 0);
+    Rig cold;
+    CHECK(settings_load(blob, sizeof(blob), cold.app.model.settings));
+    CHECK(cold.app.settings_view().rows[3].full() == "Pro Plus 8F21 · 11 kg");
+    CHECK(cold.app.sensor_title(kGas) == "Mopeka Pro Plus 8F21");
+    // Nach dem Schlafen ohne Empfang.
+    SensorMemory memory[kRemembered];
+    ShuntState shunt{};
+    r.app.model.remember(memory, shunt);
+    cold.app.model.recall(memory, shunt);
+    CHECK(cold.app.settings_view().rows[3].full() == "Pro Plus 8F21 · 11 kg" && !cold.app.take_save_request());
+}
+
+bool has_glyphs(const Font &font, const std::string &value)
+{
+    const char *at = value.c_str();
+    while (const uint32_t c = utf8_next(at)) {
+        if (font_glyph(font, c).codepoint != c) return false;
+    }
+    return true;
+}
+
+void test_fit_label()
+{
+    const Font &font = font_get(600, 30);
+    CHECK(font.size == 30 && has_glyphs(font, "…"));
+    const auto width = [&font](const std::string &value) { return text_width(font, value.c_str()); };
+    const SensorLabel blue{"SensorBlue", "2233"};
+    // Passt ganz, auch auf den Pixel.
+    CHECK(fit_label(font, blue, "", width("SensorBlue 2233")) == "SensorBlue 2233");
+    // Wird gekürzt: der Typ, nie die ID und nie der Anhang.
+    const std::string cut = fit_label(font, blue, " · 11 kg", width("Senso… 2233 · 11 kg"));
+    CHECK(cut == "Senso… 2233 · 11 kg");
+    CHECK(fit_label(font, blue, "", width("SensorBlue 2233") - 1).find("… 2233") != std::string::npos);
+    CHECK(fit_label(font, blue, "", width("Sen… 2233")) == "Sen… 2233");
+    // Weniger als 3 Buchstaben: nur die ID.
+    CHECK(fit_label(font, blue, "", width("Sen… 2233") - 1) == "2233");
+    CHECK(fit_label(font, blue, " · 5 kg", 10) == "2233 · 5 kg");
+    CHECK(fit_label(font, {"XL", "2233"}, "", width("2233") + 5) == "2233");
+    // Ohne ID.
+    CHECK(fit_label(font, {"", "Sticky"}, "", 300) == "Sticky");
+    CHECK(fit_label(font, {}, "", 300).empty());
+    // Der gesendete Name ist die ID: erst entfällt der Typ, dann wird er gekürzt.
+    const SensorLabel water = water_label("SSBT1A2B", kWarm);
+    CHECK(fit_label(font, water, "", 400) == "SuperSense SSBT1A2B");
+    CHECK(fit_label(font, water, "", width("SuperSense SSBT1A2B") - 1) == "SSBT1A2B");
+    const std::string name = fit_label(font, water, "", width("SSBT1A2B") - 1);
+    CHECK(name.size() > 3 && name.compare(name.size() - 3, 3, "…") == 0 && width(name) < width("SSBT1A2B"));
+    CHECK(water_label("", kWarm).full() == "SuperSense 4C1E" && water_sensor_name("", kWarm) == "SuperSense 4C1E");
+    CHECK(water_sensor_name("SSBT1A2B", kWarm) == "SSBT1A2B");
+    CHECK(battery_name(kWarm) == "SX100 4C1E");
+
+    // Die längsten Bezeichnungen in der schmalsten Zeile ("Batterien").
+    int narrowest = 1000;
+    for (int row = 0; row < 6; ++row) narrowest = std::min(narrowest, settings_value_width(row));
+    CHECK(narrowest == settings_value_width(5));
+    const Mac wide{2, 0, 0, 0, 0xAA, 0xAA};
+    for (const SensorLabel &label : {thermo_label(ThermoType::SensorBlue, wide), shunt_label(wide),
+                                     SensorLabel{"SX100", "AAAA, AAAA"}}) {
+        CHECK(fit_label(font, label, "", narrowest) == label.full());
+    }
+    const SensorLabel tank = mopeka_label(wide, mopeka::Family::Pro, 0x0A);
+    CHECK(tank.type == "TD40/200");
+    const std::string in_row = fit_label(font, tank, " · 11 kg", narrowest);
+    CHECK(in_row == tank.full() + " · 11 kg" && width(in_row) <= narrowest);
+    const SensorLabel longest = water_label("WWWWWWWWWWWWWWW", wide);
+    const std::string shown = fit_label(font, longest, "", narrowest);
+    CHECK(width(shown) <= narrowest && shown.compare(0, 3, "WWW") == 0);
+    CHECK(shown.compare(shown.size() - 3, 3, "…") == 0 && has_glyphs(font, shown));
+}
+
+void test_settings_names()
+{
+    Rig r;
+    Settings &s = r.app.model.settings;
+    const auto row = [&r](int i) { return r.app.settings_view().rows[i].full(); };
+    for (int i = 0; i < 6; ++i) CHECK(row(i).empty());
+    s.set_innen(InnenSource::Sticky);
+    CHECK(row(0) == "Sticky");
+    s.assign_thermo(kInnen, kWarm);
+    s.assign_thermo(kAussen, kBlue, ThermoType::SensorBlue);
+    CHECK(row(0) == "Ruuvi 4C1E" && row(1) == "SensorBlue 2233");
+    s.assign_water(kWarm, 0, "SSBT1A2B");
+    CHECK(row(2) == "SuperSense SSBT1A2B");
+    s.assign_water(kWarm, 0, "");
+    CHECK(row(2) == "SuperSense 4C1E");
+    s.assign_battery(1, kCold, 0);
+    CHECK(row(5) == "SX100 B72A");
+    s.assign_battery(0, kWarm, 0);
+    CHECK(row(5) == "SX100 4C1E, B72A");
+    s.assign_shunt(kShunt);
+    CHECK(row(5) == "SmartShunt 7D30");
 }
 
 }  // namespace
@@ -1032,6 +1227,11 @@ void test_radio()
     test_sensorblue_after_sleep();
     test_sensorblue_pages();
     test_settings_from_v080();
+    test_mopeka_model_is_learned();
+    test_mopeka_model_follows_sensor();
+    test_learning_after_v080();
+    test_fit_label();
+    test_settings_names();
     test_ruuvi_vectors();
     test_victron_vectors();
     test_values_and_aux_modes();

@@ -869,7 +869,7 @@ void test_app_batteries()
     CHECK(u.app.model.settings.battery_count() == 2);
     const BatteriesView both = u.app.batteries_view(u.now());
     CHECK(both.value == "82" && both.rows[1].value == "88 %" && both.rows[2].value == "76 %");
-    CHECK(u.app.overview(u.now(), 3600).aufbau == "82" && u.app.settings_view().rows[5] == "2 Supervolt");
+    CHECK(u.app.overview(u.now(), 3600).aufbau == "82" && u.app.settings_view().rows[5].label.type == "SX100");
 
     // Übersicht: AI zeigt sie sofort, neue Werte erscheinen nachträglich.
     u.run(70);

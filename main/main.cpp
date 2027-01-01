@@ -140,7 +140,8 @@ void log_settings()
     std::string out;
     for (int slot = 0; slot < kSlotCount; ++slot) {
         out += std::string(gas_name(slot)) + ": " +
-               (s.used[slot] ? sensor_name(s.mac[slot]) : std::string("kein Sensor")) + ", " +
+               (s.used[slot] ? sensor_name(s.mac[slot], s.gas_family[slot], s.gas_model[slot])
+                            : std::string("kein Sensor")) + ", " +
                std::to_string(s.size[slot]) + " kg; ";
     }
     const std::string innen = s.innen == InnenSource::Sticky ? std::string("Sticky")
