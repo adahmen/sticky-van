@@ -13,6 +13,7 @@
 #include "power/session.h"
 #include "power/state.h"
 #include "sim/sim.h"
+#include "ui/version_label.h"
 
 namespace {
 
@@ -795,10 +796,36 @@ void test_random_keys()
     CHECK(ok && report.find("FEHLER") == std::string::npos);
 }
 
+void test_version_label()
+{
+    CHECK(version_label("v0.9.0") == "sticky-van v0.9.0");
+    for (const char *between : {"v0.8.0-3-g1a2b3c4", "v0.8.0-dirty", "v0.8.0-3-g1a2b3c4-dirty"}) {
+        CHECK(version_label(between) == "sticky-van v0.8.0+");
+    }
+    for (const char *other : {"", "1a2b3c4", "1a2b3c4-dirty", "v0.8", "0.8.0", "v0.8.0-rc1", "v0.8.0-3",
+                              "v0.8.0-3-g", "v0.8.0x", "v..0"}) {
+        CHECK(version_label(other) == "sticky-van Eigenbau");
+    }
+    // Alle Zeichen sind in der Schrift, und die längste Zeile passt rechts.
+    const Font &font = font_get(500, 26);
+    CHECK(font.weight == 500 && font.size == 26);
+    for (const char *line : {"sticky-van v10.20.30+", "sticky-van Eigenbau", "sticky-van v456789.0.0"}) {
+        const char *at = line;
+        while (const uint32_t c = utf8_next(at)) CHECK(font_glyph(font, c).codepoint == c);
+        CHECK(116 + text_width(font, line) < 456);
+    }
+    // Die Einstellungen zeigen die Version der Firmware.
+    App app;
+    CHECK(app.settings_view().version == "sticky-van Eigenbau");
+    app.version = "v0.9.0";
+    CHECK(app.settings_view().version == "sticky-van v0.9.0");
+}
+
 }  // namespace
 
 void test_radio()
 {
+    test_version_label();
     test_ruuvi_vectors();
     test_victron_vectors();
     test_values_and_aux_modes();

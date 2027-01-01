@@ -11,6 +11,7 @@
 #include "config.h"
 #include "portal/portal.h"
 #include "ui/orientation.h"
+#include "ui/version_label.h"
 
 namespace {
 
@@ -149,7 +150,10 @@ int main(int argc, char **argv)
     v.gas[1] = {true, 35, 11, "Gas 2"};
     draw("uebersicht-zwei-gleiche", v);
 
+    // Feste Beispielversion, damit die Bilder nicht vom Build abhängen.
+    const std::string version = version_label("v0.9.0");
     SettingsView settings;
+    settings.version = version;
     settings.rows[0] = "Sticky";
     settings.rows[3] = "8F21 · 11 kg";
     settings.rows[4] = "3CA7 · 5 kg";
@@ -169,6 +173,7 @@ int main(int argc, char **argv)
     const ClockView fixed{true, "00:00", long_date({2026, 9, 30, 0, 0, 0}), "UTC−9:30", false, "--"};
     page("sonder-uhr-fest", [&] { draw_clock(canvas, fixed, hits); });
     SettingsView unset;
+    unset.version = version;
     page("sonder-einstellungen-ohne-uhr", [&] { draw_settings(canvas, unset, hits); });
     for (const bool sent : {true, false}) {
         // Antwort vortäuschen bzw. ausbleiben lassen.
@@ -393,6 +398,7 @@ int main(int argc, char **argv)
     page("sonder-abgleich-vorgabe", [&] { draw_calibration(canvas, calib, hits); });
     page("wasser-laden", [&] { draw_tank_portal(canvas, "Sticky-Van-7K3M", "BEISPJEK42", hits); });
     SettingsView with_water;
+    with_water.version = version;
     with_water.rows[2] = "SSBT1A2B";
     with_water.rows[5] = "2 Supervolt";
     page("sonder-einstellungen-wasser", [&] { draw_settings(canvas, with_water, hits); });
@@ -403,6 +409,7 @@ int main(int argc, char **argv)
     no_starter.configured &= ~(1u << kStarter);
     draw("sonder-starter-nicht-konfiguriert", no_starter);
     SettingsView all;
+    all.version = version_label("v10.20.30-dirty");
     all.rows[0] = "4C1E";
     all.rows[1] = "B72A";
     all.rows[3] = "8F21 · 11 kg";

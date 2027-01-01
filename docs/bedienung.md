@@ -63,6 +63,10 @@ mit AI, an den Zuordnungen ändert sich dabei nichts.
 - **Aktualisierung alle:** mit "−5" und "+5" von 5 bis 120 Minuten, Vorgabe 30. Kürzer
   heißt: Der Akku ist schneller leer. Gespeichert wird beim Verlassen der Seite.
 - **Sensoren und Uhr:** Tippe eine Zeile an.
+- **Version:** Unter der Überschrift steht, welche Firmware läuft, zum Beispiel
+  "sticky-van v0.9.0". Ein Plus dahinter ("v0.9.0+") heißt: ein Zwischenstand nach
+  dieser Version, nicht veröffentlicht. "Eigenbau" heißt: Beim Bauen war keine Version
+  bekannt.
 
 Am Kabel zeichnet der Sticky die Übersicht im eingestellten Intervall neu, außerdem beim
 ersten Wert eines Feldes, beim Ein- und Ausstecken und wenn der Akku unter 20 % fällt.

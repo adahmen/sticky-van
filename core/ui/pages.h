@@ -51,6 +51,7 @@ struct OverviewView {
 };
 
 struct SettingsView {
+    std::string version;  // "sticky-van v0.9.0", zweite Zeile der Kopfzeile
     int interval_min = kIntervalDefault;
     std::string rows[6];  // Zuordnung, leer: nicht konfiguriert
     std::string clock;    // "14:32", leer: nicht gestellt

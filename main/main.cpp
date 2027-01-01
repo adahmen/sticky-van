@@ -15,6 +15,7 @@
 #include "esp_system.h"
 #include "esp_task_wdt.h"
 #include "esp_timer.h"
+#include "esp_app_desc.h"
 #include "events.h"
 #include "gatt.h"
 #include "freertos/FreeRTOS.h"
@@ -565,6 +566,7 @@ extern "C" void app_main()
     s_events = xQueueCreate(16, sizeof(Event));
     storage_init(s_app.model.settings, s_app.model.has_key, s_app.model.key);
     storage_load_clock(s_app.clock);
+    s_app.version = esp_app_get_description()->version;
     s_app.write_clock = write_clock;
     s_app.random = esp_random;
     s_app.set_transport(&gatt_transport());

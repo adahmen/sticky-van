@@ -19,6 +19,9 @@ Du brauchst ESP-IDF v5.4, hier in `~/esp/esp-idf`.
 idf.py build
 ```
 
+Die Version auf der Seite "Einstellungen" kommt aus `git describe`. ESP-IDF liest sie nur
+beim Konfigurieren: Nach einem neuen Tag oder Commit `idf.py reconfigure build` aufrufen.
+
 Ohne Gerät:
 
 ```bash

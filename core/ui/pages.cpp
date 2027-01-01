@@ -209,11 +209,17 @@ void button(Canvas &c, int x, int y, int w, int h, const char *label, bool black
     centered(c, x + w / 2, y, h, 600, 36, label, black ? kWhite : kBlack);
 }
 
-void header(Canvas &c, Hits &hits, const std::string &title)
+// Mit subtitle ist die Kopfzeile zweizeilig (Seite "Einstellungen").
+void header(Canvas &c, Hits &hits, const std::string &title, const std::string &subtitle = {})
 {
     c.box(24, 20, 76, 76, 14, 4, kBlack, kWhite);
     c.stroke(Path(46, 40).to(22, 4).to(8, 18).to(22, 32).points, 6, kBlack);
-    text(c, 116, 34, 48, 700, 44, title);
+    if (subtitle.empty()) {
+        text(c, 116, 34, 48, 700, 44, title);
+    } else {
+        text(c, 116, 20, 46, 700, 44, title);
+        text(c, 116, 66, 30, 500, 26, subtitle);
+    }
     hits.push_back({14, 10, 96, 96, Action::Back, 0, {}});
 }
 
@@ -459,7 +465,7 @@ void draw_settings(Canvas &c, const SettingsView &v, Hits &hits)
 {
     c.antialias = false;  // reine Schwarz/Weiß-Seite für den Teil-Refresh
     c.clear();
-    header(c, hits, "Einstellungen");
+    header(c, hits, "Einstellungen", v.version);
     rule(c, 109);
     centered(c, 240, 126, 34, 600, 30, "Aktualisierung alle");
     const auto step = [&](int x, const char *label, Action action) {

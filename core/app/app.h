@@ -55,6 +55,8 @@ public:
     void set_local_time(uint32_t base_s) { local_s_ = base_s; }
     // Zeitzone und Datum des letzten Stellens.
     ClockInfo clock;
+    // Version der laufenden Firmware, wie sie in ihrer App-Beschreibung steht.
+    std::string version;
     // Schreibt Echtzeituhr und NVS; false: nichts geändert.
     std::function<bool(uint32_t base_s, const ClockInfo &)> write_clock;
     // Stellt die Uhr auf base_s in der Zone zone; das Datum ergibt sich daraus.

@@ -7,6 +7,7 @@
 
 #include "../config.h"
 #include "../portal/portal.h"
+#include "../ui/version_label.h"
 
 namespace {
 
@@ -155,6 +156,7 @@ SettingsView App::settings_view() const
 {
     SettingsView v;
     const Settings &s = model.settings;
+    v.version = version_label(version);
     v.interval_min = s.interval_min;
     v.clock = clock_now();
     if (s.innen == InnenSource::Sticky) v.rows[0] = "Sticky";
